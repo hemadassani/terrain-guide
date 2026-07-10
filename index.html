@@ -1,0 +1,2647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terrain Field Manual</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f4f2ec;
+  --panel: #f7f5ef;
+  --ink: #141412;
+  --ink-2: #3a3a35;
+  --muted: #8a877e;
+  --rule: #e2dfd6;
+  --rule-2: #d6d2c5;
+  --gold: #a8841c;
+  --gold-hi: #c29a24;
+  --gold-soft: rgba(168,132,28,0.10);
+  --red: #c2402e;
+  --red-soft: rgba(194,64,46,0.06);
+  --green: #2e7d43;
+  --blue: #2f5aa8;
+  --ink-dark: #141412;
+  --font-head: 'Cabinet Grotesk', 'Clash Display', sans-serif;
+  --font-body: 'Satoshi', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+body { min-height: 100vh; }
+a { color: var(--gold); text-decoration: none; }
+a:hover { color: var(--gold-hi); }
+
+/* ═══ SCROLL PROGRESS BAR (top of viewport) ═══ */
+.scroll-progress {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  z-index: 300;
+  pointer-events: none;
+  background: transparent;
+}
+.scroll-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  width: 0%;
+  transform-origin: left;
+  transition: width 60ms linear;
+}
+
+/* ═══ INTRO OVERLAY full-viewport cream, hides page until typing completes ═══ */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+  z-index: 999;
+  opacity: 1;
+  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+body.ready .intro-overlay {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ═══ INTRO dead-center typing, slow smooth FLIP to top-left wordmark ═══ */
+.intro {
+  position: fixed;
+  z-index: 1000;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 5vw;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  transition:
+    top 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    left 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    font-size 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    letter-spacing 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    gap 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.intro.to-corner {
+  top: 32px;
+  left: 40px;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  transform: translate(0, 0);
+  gap: 10px;
+  align-items: center;
+}
+.intro-cursor {
+  display: inline-block;
+  width: 3px;
+  background: var(--ink);
+  align-self: stretch;
+  animation: blink 700ms steps(2) infinite;
+  transition: opacity 200ms var(--ease), width 500ms var(--ease);
+}
+.intro.to-corner .intro-cursor { opacity: 0; width: 0; }
+@keyframes blink { 50% { opacity: 0; } }
+.wm-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 500ms ease 500ms;
+  flex-shrink: 0;
+}
+.intro.to-corner .wm-dot {
+  opacity: 1;
+  animation: wmPulse 2.5s ease-in-out 1200ms infinite;
+}
+@keyframes wmPulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.2); }
+}
+
+.chrome-right {
+  position: fixed;
+  top: 32px;
+  right: 40px;
+  z-index: 80;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.chrome-right .sep { color: var(--rule-2); margin: 0 10px; }
+
+/* ═══ SCREEN CONTAINERS ═══ */
+.screen {
+  position: relative;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 88px 44px 30px;
+}
+
+/* ═══ HERO SCREEN natural content height, no forced viewport fill ═══ */
+.hero-screen {
+  display: flex;
+  flex-direction: column;
+}
+.hero-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 8vh 0 4vh;
+  position: relative;
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 40px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.eyebrow .aster {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+}
+
+.headline-block {
+  max-width: 1000px;
+}
+.hero-line {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: clamp(32px, 5vw, 84px);
+  line-height: 1.05;
+  letter-spacing: -2px;
+  color: var(--ink);
+  margin: 0;
+}
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding: 0.02em 0.02em 0.14em 0;
+}
+.line-inner {
+  display: block;
+  transform: translateY(105%);
+  transition: transform 800ms var(--ease);
+  will-change: transform;
+}
+.line-mask:nth-child(1) .line-inner { transition-delay:   0ms; }
+.line-mask:nth-child(2) .line-inner { transition-delay:  90ms; }
+.line-mask:nth-child(3) .line-inner { transition-delay: 180ms; }
+body.ready .line-inner { transform: translateY(0); }
+
+/* Hand-drawn gold underline (motion #a) */
+.handline-wrap { position: relative; display: inline-block; }
+.handline {
+  position: absolute;
+  left: -3%;
+  bottom: -12px;
+  width: 106%;
+  height: 14px;
+  pointer-events: none;
+  overflow: visible;
+}
+.handline path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  transition: stroke-dashoffset 1100ms var(--ease);
+}
+body.ready .handline path {
+  stroke-dashoffset: 0;
+  transition-delay: 1050ms;
+}
+
+
+/* ═══ BRANCH PILLS (anchored to headline words) ═══ */
+.branches-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.branch-path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 500ms cubic-bezier(0.16, 1, 0.3, 1), stroke-width 200ms ease;
+}
+.branch-path.hover-thick { stroke-width: 2; }
+.branch-dot {
+  fill: var(--gold);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.anchor { position: relative; }
+.branch-pill {
+  position: absolute;
+  z-index: 5;
+  display: inline-grid;
+  grid-template-areas: 'stack';
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: default;
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(20,20,18,0.06), 0 1px 3px rgba(20,20,18,0.04);
+  opacity: 0;
+  transform: scale(0.85);
+  transform-origin: left center;
+  transition:
+    opacity 520ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    max-width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+  max-width: var(--w-short, 120px);
+}
+.branch-pill.drawn { opacity: 1; transform: scale(1); }
+.branch-pill:hover {
+  max-width: var(--w-full, 260px);
+  border-color: var(--gold);
+  box-shadow: 0 6px 20px rgba(168,132,28,0.14), 0 1px 3px rgba(20,20,18,0.06);
+}
+.branch-pill > span {
+  grid-area: stack;
+  transition: opacity 0.25s var(--ease);
+  min-width: 0;
+}
+.branch-pill .p-short { color: var(--gold); font-weight: 600; }
+.branch-pill .p-full  { color: var(--gold); font-weight: 600; opacity: 0; }
+.branch-pill:hover .p-short { opacity: 0; }
+.branch-pill:hover .p-full  { opacity: 1; }
+.branch-pill .p-full .lead { margin-right: 4px; }
+/* Widths per pill (short = number only, full = full label)
+   Generous fallbacks measurePillWidths() overrides with exact values at runtime */
+.branch-pill.p1 { --w-short: 140px; --w-full: 340px; }
+.branch-pill.p2 { --w-short: 170px; --w-full: 420px; }
+.branch-pill.p3 { --w-short: 170px; --w-full: 360px; }
+.branch-pill.p4 { --w-short: 130px; --w-full: 520px; }
+
+/* ═══ INDEX SCREEN ═══ */
+.index-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 40px;
+  padding-bottom: 60px;
+}
+.index-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px 12px;
+}
+.index-header .title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.index-header .l {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.index-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 60px;
+  border-top: 1px solid var(--ink);
+}
+.row {
+  position: relative;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: 56px 1fr 32px;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 4px;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  transition: opacity 300ms var(--ease);
+}
+.row:focus { outline: none; }
+.row:focus-visible { outline: 1px dashed var(--gold); outline-offset: 2px; }
+.row > * {
+  position: relative;
+  z-index: 1;
+}
+.row-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  font-weight: 500;
+  transition: color 300ms var(--ease);
+}
+.row-name {
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: clamp(24px, 3vw, 44px);
+  letter-spacing: -1px;
+  line-height: 1.05;
+  color: var(--ink);
+  transition: transform 400ms var(--ease), color 300ms var(--ease);
+}
+.row-arrow {
+  font-family: var(--font-head);
+  font-size: 22px;
+  color: var(--gold);
+  justify-self: end;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 350ms var(--ease), transform 350ms var(--ease);
+}
+/* Row bottom rule that thickens/goldens on hover */
+.row::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: transparent;
+  transition: height 300ms var(--ease), background 300ms var(--ease);
+}
+.row.revealed:hover::after { height: 2px; background: var(--gold); bottom: -2px; }
+.row.revealed:hover .row-arrow { opacity: 1; transform: translateX(0); }
+.row.revealed:hover .row-num { color: var(--ink); }
+
+/* Floating cursor-following ghost (first-prototype behavior) */
+.row-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 340px;
+  line-height: 1;
+  letter-spacing: -14px;
+  color: rgba(20, 20, 18, 0.055);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  z-index: 5;
+  user-select: none;
+  will-change: transform;
+  white-space: nowrap;
+}
+.row-ghost.on { opacity: 1; }
+.index-list:has(.row:hover) .row:not(:hover) { opacity: 0.4; }
+.index-list:has(.row:hover) .row:not(:hover) .row-name { color: var(--muted); }
+
+/* Row-name mask (scroll-triggered reveal, added by JS) */
+.row-name-mask { display: block; overflow: hidden; padding: 0.04em 0.02em 0.14em 0; }
+.row-name-mask .row-name { display: inline-block; transform: translateY(105%); transition: transform 800ms var(--ease); }
+.row.revealed .row-name-mask .row-name { transform: translateY(0); transition: transform 500ms var(--ease); }
+.row.revealed:hover .row-name-mask .row-name { transform: translate(12px, 0); }
+
+/* ═══ FOOTER ═══ */
+.foot {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 44px 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--rule);
+}
+.foot .l, .foot .r {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.foot .r { display: flex; gap: 22px; }
+.foot .r a, .foot .r button {
+  color: var(--muted);
+  background: none;
+  border: 0;
+  font: inherit;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0;
+}
+.foot .r a:hover, .foot .r button:hover { color: var(--gold); }
+
+/* ═══ DETAIL LAYER (unchanged behavior, print-quality) ═══ */
+#detailLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#detailLayer.active { opacity: 1; pointer-events: all; }
+.detail-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(244, 242, 236, 0.94);
+  backdrop-filter: blur(14px);
+}
+.detail-container {
+  position: relative;
+  width: 92vw;
+  max-width: 900px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 30px 60px rgba(20,20,18,0.10), 0 1px 3px rgba(20,20,18,0.05);
+}
+.detail-container::-webkit-scrollbar { width: 6px; }
+.detail-container::-webkit-scrollbar-track { background: transparent; }
+.detail-container::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 3px; }
+
+.detail-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+}
+.progress-track { height: 2px; background: var(--rule); }
+.progress-fill { height: 100%; width: 0%; background: var(--gold); transition: width 100ms linear; }
+
+/* Motion #d: gold line draws across when panel opens */
+.open-line {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 650ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 21;
+  pointer-events: none;
+}
+#detailLayer.active .open-line { transform: scaleX(1); }
+.detail-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px;
+}
+.detail-topbar .detail-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.back-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 7px 12px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.back-btn:hover { color: var(--ink); border-color: var(--ink); }
+
+.detail-panel-wrap { padding: 30px 44px 48px; }
+.detail-panel { display: none; }
+.detail-panel.active { display: block; }
+
+/* Content staggers in after the gold line finishes drawing */
+.detail-panel.active > * {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: panelIn 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.detail-panel.active > *:nth-child(1)  { animation-delay: 480ms; }
+.detail-panel.active > *:nth-child(2)  { animation-delay: 540ms; }
+.detail-panel.active > *:nth-child(3)  { animation-delay: 600ms; }
+.detail-panel.active > *:nth-child(4)  { animation-delay: 660ms; }
+.detail-panel.active > *:nth-child(5)  { animation-delay: 720ms; }
+.detail-panel.active > *:nth-child(6)  { animation-delay: 780ms; }
+.detail-panel.active > *:nth-child(7)  { animation-delay: 840ms; }
+.detail-panel.active > *:nth-child(n+8){ animation-delay: 900ms; }
+@keyframes panelIn { to { opacity: 1; transform: translateY(0); } }
+
+.detail-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 42px;
+  color: var(--ink);
+  margin: 0 0 24px;
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.d-p {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--ink);
+  margin: 14px 0;
+}
+.d-p code, .d-li code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--gold-soft);
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--gold);
+}
+.d-p strong { font-weight: 600; color: var(--ink); }
+.sub-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 22px;
+  color: var(--ink);
+  margin: 32px 0 12px;
+  letter-spacing: -0.5px;
+}
+.sub-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-right: 10px;
+  vertical-align: 3px;
+}
+
+.mby {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid rgba(168,132,28,0.28);
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin: 0 3px;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.mistake {
+  background: var(--red-soft);
+  border-left: 4px solid var(--red);
+  padding: 18px 22px;
+  margin: 22px 0;
+  border-radius: 3px;
+}
+.mistake-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.mistake-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--red);
+  text-transform: uppercase;
+}
+.mistake-hours {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--red);
+  letter-spacing: -0.5px;
+}
+.mistake-body { font-size: 14px; line-height: 1.7; color: var(--ink); }
+.mistake-body strong { color: var(--red); font-weight: 600; }
+
+.grounding {
+  margin: 14px 0;
+  padding: 16px 20px;
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: 3px;
+}
+.grounding-t {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.grounding ul { list-style: none; margin: 0; padding: 0; }
+.grounding li {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+  margin: 6px 0;
+  padding-left: 16px;
+  position: relative;
+}
+.grounding li::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  top: -2px;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.def {
+  padding: 14px 20px;
+  margin: 18px 0;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.def-t {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.s-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 22px 0;
+  background: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.s-table th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 500;
+  background: var(--panel);
+}
+.s-table td {
+  padding: 12px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  vertical-align: top;
+  line-height: 1.55;
+}
+.s-table tr:last-child td { border-bottom: none; }
+.s-table td:first-child, .s-table th:first-child {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--gold);
+  white-space: nowrap;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.s-table td code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+  background: var(--gold-soft);
+  padding: 2px 5px;
+  border-radius: 2px;
+}
+
+.d-code {
+  background: var(--ink-dark);
+  border-radius: 4px;
+  margin: 18px 0;
+  overflow: hidden;
+}
+.d-code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(244,242,236,0.06);
+  background: rgba(255,255,255,0.02);
+}
+.d-code-lang { font-family: var(--font-mono); font-size: 10px; color: #b5b3aa; letter-spacing: 1.5px; text-transform: uppercase; }
+.d-copy {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #b5b3aa;
+  background: transparent;
+  border: 1px solid rgba(244,242,236,0.15);
+  border-radius: 3px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.d-copy:hover { color: var(--gold-hi); border-color: var(--gold-hi); }
+.d-copy.ok { color: var(--green); border-color: var(--green); }
+.d-code pre {
+  padding: 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--paper);
+}
+.cm { color: #8a877e; }
+.cs { color: #d4a83a; }
+.cf { color: #6ea3e8; }
+.ck { color: #d97575; }
+.cn { color: #a8c98a; }
+
+.tree-block {
+  background: var(--ink-dark);
+  color: var(--paper);
+  border-radius: 4px;
+  padding: 24px;
+  margin: 18px 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.note {
+  padding: 12px 18px;
+  margin: 18px 0;
+  background: #ffffff;
+  border: 1px dashed var(--rule-2);
+  border-radius: 3px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.note strong { color: var(--ink); }
+
+.refs-list { counter-reset: refnum; list-style: none; padding: 0; margin: 20px 0; }
+.refs-list li {
+  counter-increment: refnum;
+  padding: 14px 0 14px 44px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  position: relative;
+}
+.refs-list li::before {
+  content: counter(refnum, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--gold);
+  font-weight: 600;
+}
+.refs-list li:last-child { border-bottom: none; }
+.refs-list em { color: var(--muted); font-style: normal; font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* ═══ PANEL 01 System Overview specifics ═══ */
+.p01-head {
+  padding-bottom: 22px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--rule);
+}
+.p01-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 32px;
+  color: var(--ink);
+  letter-spacing: -1px;
+  line-height: 1.12;
+  margin: 0;
+}
+
+/* Overview table narrower # column */
+.s-table-p01 th.col-num, .s-table-p01 td.col-num {
+  width: 34px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.s-table-p01 td { line-height: 1.6; }
+
+/* "What's a world model?" block */
+.wm-def {
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 20px 24px;
+  margin: 24px 0;
+}
+.wm-def-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: -0.3px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.wm-def-row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 18px;
+  padding: 12px 0;
+  align-items: baseline;
+}
+.wm-def-row + .wm-def-row { border-top: 1px solid var(--rule); }
+.wm-def-row-plain { grid-template-columns: 1fr; }
+.wm-def-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.wm-def-body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.wm-formula {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(168,132,28,0.2);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+/* Key/value machine·time·money table */
+.s-kv-p01 td { padding: 12px 18px; }
+.s-kv-p01 td:first-child {
+  width: 130px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.s-kv-p01 td:nth-child(2) {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* Interactive demo strip: 5 mini-sliders */
+.demo-strip {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 20px 24px 18px;
+  margin: 24px 0 4px;
+}
+.demo-slider {
+  display: grid;
+  grid-template-columns: 92px 1fr 100px;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.demo-slider:nth-last-child(2) { border-bottom: none; }
+.demo-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.demo-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.demo-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--rule-2);
+  border-radius: 1px;
+  outline: none;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+.demo-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--rule-2);
+  border-radius: 1px;
+}
+.demo-range::-moz-range-track {
+  height: 2px;
+  background: var(--rule-2);
+  border-radius: 1px;
+}
+.demo-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  background: var(--gold);
+  border-radius: 50%;
+  border: 0;
+  cursor: grab;
+  box-shadow: 0 1px 3px rgba(20,20,18,0.18);
+  transition: transform 180ms var(--ease), background 180ms var(--ease);
+}
+.demo-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--gold);
+  border-radius: 50%;
+  border: 0;
+  cursor: grab;
+  box-shadow: 0 1px 3px rgba(20,20,18,0.18);
+  transition: transform 180ms var(--ease), background 180ms var(--ease);
+}
+.demo-range:hover::-webkit-slider-thumb { background: var(--gold-hi); transform: scale(1.15); }
+.demo-range:hover::-moz-range-thumb    { background: var(--gold-hi); transform: scale(1.15); }
+.demo-range:active::-webkit-slider-thumb { cursor: grabbing; }
+.demo-range:active::-moz-range-thumb     { cursor: grabbing; }
+.demo-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  text-align: center;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* POST preview line inside the demo strip (panel 07) */
+.demo-post {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--paper);
+  background: var(--ink-dark);
+  border-radius: 4px;
+  padding: 12px 14px;
+  margin-top: 16px;
+  overflow-x: auto;
+  white-space: nowrap;
+  letter-spacing: 0.4px;
+}
+.demo-post .dp-verb { color: var(--gold-hi); font-weight: 600; margin-right: 6px; }
+.demo-post .dp-path { color: #b5b3aa; margin-right: 8px; }
+.demo-post .dp-k    { color: #d4a83a; }
+.demo-post .dp-n    { color: #a8c98a; font-variant-numeric: tabular-nums; }
+
+/* Broke/Fix mistake variant (panel 07) */
+.mistake-bf-wrap .mistake-head {
+  align-items: baseline;
+}
+/* First body line of a mistake: the descriptive sentence, rendered as prose
+   so the head remains just the small red MISTAKE tag. Works for both plain
+   and Broke/Fix variants. */
+.mistake .mistake-summary {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+  margin: 6px 0 4px;
+}
+.mistake-bf-wrap .mistake-summary { margin-bottom: 8px; }
+/* Follow-up paragraph inside a mistake, after the summary line */
+.mistake .mistake-detail {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  margin: 4px 0 0;
+}
+.mistake .mistake-detail code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: rgba(194,64,46,0.10);
+  color: var(--red);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.mistake-bf {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(194,64,46,0.18);
+}
+.mistake-bf:first-of-type { margin-top: 4px; }
+.mistake-bf-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: var(--red);
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+.mistake-bf-body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.mistake-bf-body code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: rgba(194,64,46,0.10);
+  color: var(--red);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* Mistake ledger table (panel 09): # column uses red mistake accent instead of gold */
+.s-table-mistakes td.ml-num,
+.s-table-mistakes th.ml-num {
+  width: 44px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.s-table-mistakes td strong { color: var(--ink); font-weight: 600; }
+.s-table-mistakes td { line-height: 1.6; }
+.s-table-mistakes td code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(194,64,46,0.10);
+  color: var(--red);
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+/* Info note (gold accent) for panel-08 context callout */
+.info-note {
+  background: var(--gold-soft);
+  border-left: 4px solid var(--gold);
+  border-radius: 3px;
+  padding: 16px 22px;
+  margin: 22px 0;
+}
+.info-note-head { margin-bottom: 8px; }
+.info-note-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.info-note-body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.info-note-body code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: rgba(168,132,28,0.14);
+  color: var(--gold);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* Attributed quote block panel-08 note from Amogh */
+.quote-attributed {
+  padding: 18px 24px;
+  margin: 22px 0;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--gold);
+  border-radius: 3px;
+}
+.quote-attr {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.quote-body {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink);
+  font-style: italic;
+}
+
+/* Citation bullet list plain sourced references, gold dot marker */
+.cite-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.cite-list li {
+  position: relative;
+  padding-left: 22px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink);
+  margin: 10px 0;
+}
+.cite-list li::before {
+  content: '·';
+  position: absolute;
+  left: 6px;
+  top: -3px;
+  color: var(--gold);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cite-list em {
+  font-style: italic;
+  color: var(--ink);
+}
+
+/* Editorial blockquote */
+.blockquote {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink);
+  background: var(--panel);
+  border-left: 3px solid var(--gold);
+  border-radius: 3px;
+  padding: 16px 22px;
+  margin: 22px 0;
+  font-style: italic;
+}
+.blockquote::before {
+  content: '"';
+  font-family: var(--font-head);
+  font-size: 32px;
+  color: var(--gold);
+  float: left;
+  margin: -2px 8px 0 -4px;
+  line-height: 1;
+  font-style: normal;
+}
+
+/* ═══ RESPONSIVE ═══ */
+@media (max-width: 1100px) {
+  .index-list { grid-template-columns: 1fr; }
+  .handline { display: none; }
+  .headline-block { max-width: 100%; }
+  .row-ghost { font-size: 220px; letter-spacing: -8px; }
+  .branch-pill, .branches-svg { display: none; }
+}
+@media (max-width: 900px) {
+  .screen { padding: 76px 24px 24px; }
+  .intro { font-size: 44px; }
+  .intro.to-corner { left: 24px; top: 24px; font-size: 14px; }
+  .chrome-right { right: 24px; top: 26px; font-size: 10px; }
+  .foot { flex-direction: column; gap: 10px; text-align: center; padding: 24px; }
+  .foot .r { flex-wrap: wrap; justify-content: center; }
+  .row { grid-template-columns: 40px 1fr 22px; gap: 12px; padding: 18px 4px; }
+  .row-name { font-size: 22px; }
+  .row-ghost { display: none; }
+  .detail-panel-wrap { padding: 22px 22px 40px; }
+  .detail-title { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Scroll progress bar (thin gold, top of viewport) -->
+<div class="scroll-progress" aria-hidden="true"><div class="scroll-progress-fill" id="scrollProgressFill"></div></div>
+
+<!-- Full-viewport cream overlay: covers page during typing, fades on ready -->
+<div class="intro-overlay" id="introOverlay" aria-hidden="true"></div>
+
+<!-- Intro: types "Terrain" dead-center, then FLIPs to top-left wordmark position -->
+<div class="intro" id="intro">
+  <span class="wm-dot" aria-hidden="true"></span><span id="introWord"></span><span class="intro-cursor" aria-hidden="true"></span>
+</div>
+
+<!-- Floating cursor-following ghost (index rows) -->
+<div class="row-ghost" id="rowGhost" aria-hidden="true"></div>
+
+<!-- Chrome right -->
+<div class="chrome-right">
+  <span>v1.0</span>
+  <span class="sep">·</span>
+  <span>2026</span>
+</div>
+
+<!-- ═══ SCREEN 1: HERO ═══ -->
+<section class="screen hero-screen">
+  <div class="hero-inner">
+    <div class="eyebrow">
+      <span class="aster" aria-hidden="true">
+        <svg viewBox="0 0 12 12" width="12" height="12" fill="none">
+          <g stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+            <line x1="6" y1="1" x2="6" y2="11"/>
+            <line x1="1" y1="6" x2="11" y2="6"/>
+            <line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/>
+            <line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/>
+          </g>
+        </svg>
+      </span>
+      Technical guide · 10 sections · every number cited or measured
+    </div>
+
+    <div class="headline-block">
+      <h1 class="hero-line" aria-label="How four beginners taught a humanoid robot to carry 20kg up broken ground.">
+        <span class="line-mask"><span class="line-inner">How four <span class="anchor" data-anchor="beginners">beginners</span> <span class="anchor" data-anchor="taught">taught</span></span></span>
+        <span class="line-mask"><span class="line-inner">a <span class="anchor" data-anchor="humanoid">humanoid robot</span> to carry</span></span>
+        <span class="line-mask"><span class="line-inner">20kg up <span class="handline-wrap anchor" data-anchor="broken">broken ground<svg class="handline" viewBox="0 0 300 14" preserveAspectRatio="none"><path d="M2 8 C 40 3, 80 12, 130 6 S 220 11, 298 5"/></svg></span>.</span></span>
+      </h1>
+    </div>
+
+    <!-- Branch pills anchored to specific headline words -->
+    <svg class="branches-svg" id="branchesSvg" aria-hidden="true"></svg>
+    <div class="branch-pill p1" data-anchor="beginners" data-dir="up-right">
+      <span class="p-short">24H · $30</span>
+      <span class="p-full"><span class="lead">24 HOURS</span>· ~$30 COMPUTE</span>
+    </div>
+    <div class="branch-pill p2" data-anchor="humanoid" data-dir="right">
+      <span class="p-short">G1 · 29 DOF</span>
+      <span class="p-full"><span class="lead">UNITREE G1</span>· 29 DOF</span>
+    </div>
+    <div class="branch-pill p3" data-anchor="taught" data-dir="up">
+      <span class="p-short">PPO + CNN</span>
+      <span class="p-full"><span class="lead">PPO</span>+ CNN WORLD MODEL</span>
+    </div>
+    <div class="branch-pill p4" data-anchor="broken">
+      <span class="p-short">70.59%</span>
+      <span class="p-full"><span class="lead">70.59%</span>↓ · +600% ↑ · 7× DIST</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SCREEN 3: INDEX ═══ -->
+<section class="screen index-screen">
+  <div class="index-header">
+    <span class="title">Index 10 sections</span>
+    <span class="l">click a row →</span>
+  </div>
+  <div class="index-list" id="indexList">
+    <button class="row" data-id="01" onclick="openDetail('01')" type="button">
+      <span class="row-num">01 /</span>
+      <span class="row-name">System Overview</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="06" onclick="openDetail('06')" type="button">
+      <span class="row-num">06 /</span>
+      <span class="row-name">Stage 2 · CNN World Model</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="02" onclick="openDetail('02')" type="button">
+      <span class="row-num">02 /</span>
+      <span class="row-name">Architecture Selection</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="07" onclick="openDetail('07')" type="button">
+      <span class="row-num">07 /</span>
+      <span class="row-name">Serving & Deploy</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="03" onclick="openDetail('03')" type="button">
+      <span class="row-num">03 /</span>
+      <span class="row-name">Cloud Setup (Nebius)</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="08" onclick="openDetail('08')" type="button">
+      <span class="row-num">08 /</span>
+      <span class="row-name">The JEPA Rebuild</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="04" onclick="openDetail('04')" type="button">
+      <span class="row-num">04 /</span>
+      <span class="row-name">Environment Install</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="09" onclick="openDetail('09')" type="button">
+      <span class="row-num">09 /</span>
+      <span class="row-name">Mistake Ledger</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="05" onclick="openDetail('05')" type="button">
+      <span class="row-num">05 /</span>
+      <span class="row-name">Stage 1 · RL Policy</span>
+      <span class="row-arrow">→</span>
+    </button>
+    <button class="row" data-id="10" onclick="openDetail('10')" type="button">
+      <span class="row-num">10 /</span>
+      <span class="row-name">Results</span>
+      <span class="row-arrow">→</span>
+    </button>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="foot">
+  <div class="l">UC Berkeley AI Hackathon 2026 · Nebius Physical AI</div>
+  <div class="r">
+    <button onclick="openDetail('refs')">References ↗</button>
+    <a href="https://github.com/CodeWithInferno/calhacks" target="_blank">Training ↗</a>
+    <a href="https://github.com/mahekparvez/website" target="_blank">Viewer ↗</a>
+    <a href="https://website-nine-pi-41.vercel.app/" target="_blank">Live Demo ↗</a>
+  </div>
+</footer>
+
+<!-- ═══ DETAIL LAYER (panels unchanged) ═══ -->
+<div id="detailLayer">
+  <div class="detail-backdrop" onclick="closeDetail()"></div>
+  <div class="detail-container" id="detailContainer">
+    <div class="detail-topbar">
+      <div class="open-line" aria-hidden="true"></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="detail-topbar-row">
+        <span class="detail-label" id="stickyLabel">01 · System Overview</span>
+        <button class="back-btn" onclick="closeDetail()">esc ← close</button>
+      </div>
+    </div>
+
+    <div class="detail-panel-wrap">
+
+      <!-- ═══ 01 · SYSTEM OVERVIEW ═══ -->
+      <div class="detail-panel" id="panel-01" data-label="01 · System Overview">
+        <div class="p01-head">
+          <h1 class="p01-title">Terrain</h1>
+        </div>
+
+        <p class="d-p">Every claim here is one of three things: (a) cited to a published paper, (b) reproducible from a command or code block, or (c) marked <span class="mby">measured by us</span> when it came straight from our own training logs. Design principles are grounded in the references at the end. No hand-waving.</p>
+
+        <h2 class="sub-title"><span class="sub-num">1.</span>System Overview</h2>
+        <p class="d-p">Three pieces, built in this order:</p>
+
+        <table class="s-table s-table-p01">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th>Piece</th>
+              <th>What it does</th>
+              <th>Result <span class="mby">measured by us</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">1</td>
+              <td>Walking policy (RL)</td>
+              <td>Teaches a simulated Unitree G1 to walk on rough, sloped ground. Feels its own joints, velocity, balance → decides where to move next.</td>
+              <td>70.59% fewer falls, 600% longer before failure</td>
+            </tr>
+            <tr>
+              <td class="col-num">2</td>
+              <td>World model (CNN)</td>
+              <td>Predicts what happens next from the robot's recent state + its next action. Trained on stage 1 data with a heavy load attached.</td>
+              <td>7× median distance carried before failure</td>
+            </tr>
+            <tr>
+              <td class="col-num">3</td>
+              <td>Demo (browser)</td>
+              <td>5 sliders (incline, payload, friction, slopes, speed) → runs the model → plays it on a 3D robot.</td>
+              <td>live, interactive</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="wm-def">
+          <div class="wm-def-title">What's a world model?</div>
+          <div class="wm-def-row wm-def-row-plain">
+            <div class="wm-def-body"><code class="wm-formula">f(state, action) → next state</code> (Ha &amp; Schmidhuber, 2018).</div>
+          </div>
+          <div class="wm-def-row">
+            <div class="wm-def-label">Real talk</div>
+            <div class="wm-def-body">show it where the robot is and what it's about to do, it guesses what happens next. Cosmos, Dreamer, JEPA are all fancier versions of this same idea.</div>
+          </div>
+        </div>
+
+        <table class="s-table s-kv-p01">
+          <tbody>
+            <tr><td>Machine</td><td>1 rented Nebius L40S GPU</td></tr>
+            <tr><td>Time</td><td>~10h RL training + ~2h world model</td></tr>
+            <tr><td>Money</td><td>~$30 of a $150 credit</td></tr>
+          </tbody>
+        </table>
+
+        <p class="d-p">You don't own any hardware. You rent it by the second, which matters later when we get to "remember to turn it off."</p>
+
+        <div class="demo-strip" id="p01Demo">
+          <div class="demo-slider">
+            <label class="demo-label">Incline</label>
+            <input type="range" min="0" max="45" value="15" step="1" data-unit="°" data-decimals="0" class="demo-range" aria-label="Incline">
+            <div class="demo-value">15°</div>
+          </div>
+          <div class="demo-slider">
+            <label class="demo-label">Payload</label>
+            <input type="range" min="0" max="40" value="20" step="1" data-unit="kg" data-decimals="0" class="demo-range" aria-label="Payload">
+            <div class="demo-value">20kg</div>
+          </div>
+          <div class="demo-slider">
+            <label class="demo-label">Friction</label>
+            <input type="range" min="0.1" max="1.5" value="0.6" step="0.05" data-unit="" data-decimals="2" class="demo-range" aria-label="Friction">
+            <div class="demo-value">0.60</div>
+          </div>
+          <div class="demo-slider">
+            <label class="demo-label">Slopes</label>
+            <input type="range" min="1" max="10" value="3" step="1" data-unit="" data-decimals="0" class="demo-range" aria-label="Slopes">
+            <div class="demo-value">3</div>
+          </div>
+          <div class="demo-slider">
+            <label class="demo-label">Speed</label>
+            <input type="range" min="0.1" max="3" value="1.2" step="0.1" data-unit=" m/s" data-decimals="1" class="demo-range" aria-label="Speed">
+            <div class="demo-value">1.2 m/s</div>
+          </div>
+          <div class="demo-caption">the five parameters the live demo exposes</div>
+        </div>
+      </div>
+
+      <!-- ═══ 02 · ARCHITECTURE SELECTION ═══ -->
+      <div class="detail-panel" id="panel-02" data-label="02 · Architecture Selection">
+        <div class="p01-head">
+          <h1 class="p01-title">2. Choosing the Model Architecture</h1>
+        </div>
+
+        <p class="d-p">We evaluated three architectures for the world model.</p>
+
+        <p class="d-p"><strong>The three we tried:</strong></p>
+
+        <table class="s-table">
+          <thead>
+            <tr><th>Architecture</th><th>Outcome</th><th>Reason</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Convolutional network (CNN)</strong></td>
+              <td>Shipped. Our reported results use this model.</td>
+              <td>A CNN encodes a locality assumption: values close together in time, and joints close together in the kinematic layout, are treated as correlated. Robot state sequences satisfy that assumption, so the network reaches usable accuracy on a small number of transitions.</td>
+            </tr>
+            <tr>
+              <td><strong>Transformer</strong></td>
+              <td>Not pursued past initial analysis.</td>
+              <td>A transformer imposes no locality structure; it models relationships between all input elements and must learn which ones matter from data. That flexibility raises its sample requirement by orders of magnitude. Our dataset came from a single trained policy, which is far below that threshold.</td>
+            </tr>
+            <tr>
+              <td><strong>JEPA-based (frozen pretrained encoder)</strong></td>
+              <td>Not completed within the hackathon.</td>
+              <td>The training itself is cheap because the encoder is frozen. The cost is in the interface: the reference implementation assumes a specific action and state representation, and adapting it to the G1's joint configuration and our logged data format requires rewriting the embodiment definition, the dataset adapter, and the action mapping. That work is measured in days.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="d-p"><strong>The decision criterion, stated directly:</strong></p>
+
+        <p class="d-p">An architecture's usefulness on a project is bounded by the smaller of two limits: the data you can collect, and the integration time you can afford. Pick the architecture whose requirements fit inside both.</p>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">rule architecture by budget</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre>limited time, single robot, ~10^5 transitions   -&gt;  CNN or MLP predicting the state delta
+days of integration time, need generalization    -&gt;  frozen pretrained encoder + small trained head
+~10^7+ transitions available                      -&gt;  transformer becomes justified</pre>
+        </div>
+
+        <p class="d-p"><strong>Sourcing for each claim above:</strong></p>
+
+        <ul class="cite-list">
+          <li>Small CNN and MLP dynamics models trained on the order of 10^5 transitions are a standard and effective configuration in model-based reinforcement learning (Nagabandi et al., 2018; Chua et al., 2018).</li>
+          <li>Predicting the state <em>delta</em> rather than the absolute next state is the established formulation, because the delta distribution is small in magnitude and approximately zero-centered, which reduces what the network must represent (Nagabandi et al., 2018).</li>
+          <li>The low downstream-data requirement of the frozen-encoder approach follows from the encoder having already learned transferable representations during large-scale pretraining; only the prediction head is trained on task data (Assran et al., 2023; Bardes et al., 2024).</li>
+        </ul>
+
+        <blockquote class="blockquote"><strong>Scope limit on our claim:</strong> we did not benchmark the CNN against the JEPA model on the same locomotion task. The CNN result is what we measured for loaded locomotion. The JEPA result in Section 8 is a separate task (a manipulation arm) completed after the hackathon with adequate integration time. The two are not a controlled comparison; they illustrate the same criterion applied under different constraints.</blockquote>
+      </div>
+
+      <!-- ═══ 03 · CLOUD SETUP (NEBIUS) ═══ -->
+      <div class="detail-panel" id="panel-03" data-label="03 · Cloud Setup (Nebius)">
+        <div class="p01-head">
+          <h1 class="p01-title">3. Cloud Setup (Nebius)</h1>
+        </div>
+
+        <blockquote class="blockquote"><strong>Do this section's last step first.</strong> The single biggest time sink of our hackathon was running everything by hand before we added an agent in the terminal (3.5). If you set that up before you start, it can handle most of 3.2 through 3.4 for you.</blockquote>
+
+        <h2 class="sub-title"><span class="sub-num">3.1</span>Account and billing, exact sequence</h2>
+        <table class="s-table">
+          <thead><tr><th>Step</th><th>Action</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Sign up at <code>console.nebius.com</code></td><td>standard email login, not SSO</td></tr>
+            <tr><td>2</td><td>Billing &gt; add billing details</td><td>a card is required even with a promo code. Credits draw down first; the card is not charged while credits remain</td></tr>
+            <tr><td>3</td><td>Apply the promo code under Billing &gt; Payments</td><td>if the field is not visible, the sponsor booth can apply it directly to your account</td></tr>
+            <tr><td>4</td><td>Token Factory (<code>tokenfactory.nebius.com</code>) is a separate system</td><td>separate API key, format <code>v1.</code>; console IAM tokens return 403 there</td></tr>
+          </tbody>
+        </table>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash verify a token factory key</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># Verify a Token Factory key (should return a JSON list of models):</span>
+curl -s https://api.tokenfactory.nebius.com/v1/models \
+  -H <span class="cs">"Authorization: Bearer ${NEBIUS_TOKEN_FACTORY_KEY}"</span> | head -c 400</pre>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">3.2</span>GPU selection</h2>
+        <div class="mistake">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary">We provisioned an H100 first. Isaac Sim cannot run on it.</p>
+        </div>
+        <p class="d-p">Isaac Sim's renderer requires GPUs with ray-tracing (RT) cores. The error, verbatim:</p>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">error isaac sim on h100</span></div>
+<pre><span class="ck">[Error] [gpu.foundation.plugin] No device could be created.</span>
+- Your GPUs do not support RayTracing: DXR or Vulkan ray_tracing</pre>
+        </div>
+        <table class="s-table">
+          <thead><tr><th>Task</th><th>Works</th><th>Fails</th></tr></thead>
+          <tbody>
+            <tr><td>Isaac Sim / Isaac Lab</td><td>L40S, RTX 6000 Ada, RTX 4090</td><td>H100, H200, A100 (no RT cores)</td></tr>
+            <tr><td>Pure PyTorch training</td><td>any CUDA GPU</td><td>none</td></tr>
+          </tbody>
+        </table>
+        <p class="d-p">If the L40S (Intel host) shows "low capacity available," the AMD-host L40S is a separate inventory pool. Try that one.</p>
+
+        <h2 class="sub-title"><span class="sub-num">3.3</span>VM creation checklist</h2>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">checklist VM creation</span></div>
+<pre>[ ] Platform: gpu-l40s, 1 GPU preset
+[ ] Boot disk: 250 GB
+[ ] Image: Ubuntu 24.04 for NVIDIA GPUs (CUDA preinstalled)
+[ ] SSH public key pasted in the form   <span class="cm">&lt;- cannot be added after creation</span>
+[ ] Public IP assigned                  <span class="cm">&lt;- a 10.x.x.x private IP is unreachable from your laptop</span>
+[ ] Preemptible: yes (about half price)</pre>
+        </div>
+        <div class="mistake">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary">We created two VMs without SSH keys. There is no way to add a key after creation, so both had to be deleted and recreated.</p>
+        </div>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">powershell before VM creation</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># On your laptop, before creating the VM:</span>
+ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub    <span class="cm"># paste the entire line into the VM form</span></pre>
+        </div>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash first SSH</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># The username is your Nebius account name, not ubuntu or root:</span>
+ssh -o StrictHostKeyChecking=no youruser@YOUR_VM_IP
+nvidia-smi   <span class="cm"># first command every time: confirm the GPU you are paying for</span></pre>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">3.4</span>Cost control</h2>
+        <table class="s-table">
+          <thead><tr><th>Fact</th><th>Consequence</th></tr></thead>
+          <tbody>
+            <tr><td>Billing is per second while the VM runs</td><td>an idle GPU costs the same as a busy one</td></tr>
+            <tr><td>Stopping the VM preserves the disk</td><td>installed packages and checkpoints survive a stop</td></tr>
+            <tr><td><code>sudo shutdown -h now</code> from inside the VM stops the instance</td><td>same effect as the console Stop button</td></tr>
+          </tbody>
+        </table>
+        <p class="d-p">The reliable habit is to stop the VM manually whenever you step away. The script below auto-stops it after 30 minutes of GPU idleness. Treat it as a template, not tested code: <code>sudo</code> inside <code>cron</code> needs passwordless sudo configured for the shutdown command, and cron runs with a minimal environment, so verify it once on your VM before relying on it.</p>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash idle_guard.sh</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># idle_guard.sh  (cron: */5 * * * * /home/you/idle_guard.sh)</span>
+<span class="cm"># Stops the VM after 30 min of GPU idleness. TEST BEFORE RELYING ON IT.</span>
+UTIL=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits)
+STAMP=/tmp/gpu_last_busy
+[ <span class="cs">"$UTIL"</span> -gt 5 ] &amp;&amp; date +%s &gt; <span class="cs">"$STAMP"</span>
+LAST=$(cat <span class="cs">"$STAMP"</span> 2&gt;/dev/null || echo 0)
+[ $(( $(date +%s) - LAST )) -gt 1800 ] &amp;&amp; sudo shutdown -h now</pre>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">3.5</span>Add an agent in the terminal first</h2>
+        <div class="mistake">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary">Our largest single time loss: we ran SSH sessions, one-at-a-time pip installs, and manual log tailing from PowerShell for half the event before setting up a terminal agent.</p>
+        </div>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash install claude on the VM</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre>curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
+sudo npm install -g @anthropic-ai/claude-code
+claude --dangerously-skip-permissions    <span class="cm"># hackathon-only: skips per-command approval</span></pre>
+        </div>
+        <p class="d-p"><strong>What we handed off to the agent and confirmed it could run:</strong></p>
+        <ul class="cite-list">
+          <li>the full environment install, including working through the dependency errors</li>
+          <li>launching and monitoring tmux training sessions</li>
+          <li>periodic log checks and relaunching a crashed run</li>
+          <li>stopping the VM when idle (3.4)</li>
+        </ul>
+      </div>
+
+      <!-- ═══ 04 · ENVIRONMENT INSTALL ═══ -->
+      <div class="detail-panel" id="panel-04" data-label="04 · Environment Install">
+        <div class="p01-head">
+          <h1 class="p01-title">4. Environment Install: One Script</h1>
+        </div>
+
+        <p class="d-p"><strong>Use one environment manager and script the whole install once.</strong> Environments do not share packages: anything installed in a venv is invisible from conda and vice versa. We learned this by installing everything in a venv, switching to conda partway through, and having to reinstall from zero. Pick conda (Isaac Lab's tooling assumes it), and run the block below top to bottom.</p>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash full setup: isaac lab + unitree g1 on L40S</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># ============ FULL SETUP: Isaac Lab + Unitree G1 on L40S ============</span>
+wget -q https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+bash Miniconda3-latest-Linux-x86_64.sh -b -p $HOME/miniconda3
+source ~/miniconda3/etc/profile.d/conda.sh
+
+<span class="cm"># Newer conda requires accepting channel terms of service before creating an env:</span>
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+
+conda create -n env_isaaclab python=3.10 -y
+conda activate env_isaaclab
+pip install --upgrade pip setuptools wheel
+
+pip install torch torchvision <span class="cf">--index-url</span> https://download.pytorch.org/whl/cu124
+
+<span class="cm"># The base isaacsim package contains no simulator. The extensions do.</span>
+pip install isaacsim isaacsim-app isaacsim-extscache-kit isaacsim-extscache-kit-sdk \
+    isaacsim-extscache-physics isaacsim-rl isaacsim-replicator \
+    <span class="cf">--extra-index-url</span> https://pypi.nvidia.com
+
+pip install <span class="cs">'flatdict==3.4.0'</span>   <span class="cm"># 4.0.1 has a broken build backend; pin the older one</span>
+pip install isaaclab <span class="cf">--extra-index-url</span> https://pypi.nvidia.com
+pip install gymnasium prettytable argcomplete h5py toml hydra-core einops \
+    warp-lang trimesh transformers imageio moviepy
+pip install git+https://github.com/leggedrobotics/rsl_rl.git   <span class="cm"># not on PyPI</span>
+
+cd ~
+git clone https://github.com/unitreerobotics/unitree_rl_lab.git
+git clone https://huggingface.co/datasets/unitreerobotics/unitree_model
+
+<span class="cm"># Python 3.10 removed some collections aliases old deps still import. Shim them:</span>
+python - &lt;&lt;<span class="cs">'PY'</span>
+import site, os
+p = os.path.join(site.getsitepackages()[0], <span class="cs">'sitecustomize.py'</span>)
+open(p,<span class="cs">'w'</span>).write(<span class="cs">'import collections, collections.abc\n'</span>
+ <span class="cs">'collections.MutableMapping = collections.abc.MutableMapping\n'</span>
+ <span class="cs">'collections.MutableSet = collections.abc.MutableSet\n'</span>
+ <span class="cs">'collections.MutableSequence = collections.abc.MutableSequence\n'</span>)
+PY
+echo <span class="cs">"SETUP COMPLETE"</span></pre>
+        </div>
+
+        <p class="d-p"><strong>Dependency errors the script already handles.</strong> Each of these stopped us once; the fix is baked into the block above.</p>
+
+        <table class="s-table">
+          <thead><tr><th>Error</th><th>Cause</th><th>Fix in the script</th></tr></thead>
+          <tbody>
+            <tr><td><code>No module named 'isaacsim.simulation_app'</code></td><td>the base <code>isaacsim</code> package is a shell with no simulator</td><td>install all the <code>isaacsim-*</code> extension packages</td></tr>
+            <tr><td><code>No matching distribution found for rsl-rl</code></td><td>it is not published on PyPI</td><td><code>pip install git+...rsl_rl.git</code></td></tr>
+            <tr><td><code>Failed to build 'flatdict'</code>, missing <code>pkg_resources</code></td><td><code>flatdict</code> 4.0.1 has a broken build backend</td><td>pin <code>flatdict==3.4.0</code></td></tr>
+            <tr><td><code>AttributeError: collections.MutableMapping</code></td><td>Python 3.10 removed the old aliases</td><td>the <code>sitecustomize</code> shim at the end</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ═══ 05 · STAGE 1 RL POLICY ═══ -->
+      <div class="detail-panel" id="panel-05" data-label="05 · Stage 1 · RL Locomotion Policy">
+        <div class="p01-head">
+          <h1 class="p01-title">5. Stage 1: RL Locomotion Policy</h1>
+        </div>
+
+        <p class="d-p"><strong>Method:</strong> PPO (Schulman et al., 2017) via rsl-rl, the massively parallel legged-locomotion pipeline of Rudin et al. (2022), on Isaac Lab's <code>Unitree-G1-29dof-Velocity</code> task with terrain curriculum.</p>
+
+        <h2 class="sub-title"><span class="sub-num">5.1</span>Launch inside tmux</h2>
+        <div class="mistake">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary">Our first run died at iteration 7 of 8000 on an SSH reset.</p>
+          <p class="mistake-detail">A bare <code>python train.py</code> is a child process of the SSH session, so when the session drops, the run dies with it. tmux detaches the process from the session.</p>
+        </div>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash launch with tmux</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre>tmux new-session -d -s g1train \
+  <span class="cs">"bash -lc 'source ~/miniconda3/etc/profile.d/conda.sh &amp;&amp; conda activate env_isaaclab &amp;&amp; \
+   cd ~/unitree_rl_lab &amp;&amp; \
+   python scripts/rsl_rl/train.py --headless --task Unitree-G1-29dof-Velocity \
+     --max_iterations 8000 2&gt;&amp;1 | tee ~/g1_8k_run.log'"</span>
+
+tail -n 30 ~/g1_8k_run.log     <span class="cm"># check progress any time, from any session</span>
+tmux attach -t g1train          <span class="cm"># watch live; Ctrl+B then D to detach</span></pre>
+        </div>
+
+        <p class="d-p"><strong>Facts about the run</strong> <span class="mby">measured by us</span></p>
+        <table class="s-table">
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Iteration time on heightfield terrain</td><td>~3.0 s (about 2× flat ground)</td></tr>
+            <tr><td>8000 iterations</td><td>~7 h wall clock on one L40S</td></tr>
+            <tr><td>Checkpoints</td><td>auto-saved to <code>logs/rsl_rl/&lt;task&gt;/&lt;run&gt;/model_*.pt</code></td></tr>
+          </tbody>
+        </table>
+
+        <h2 class="sub-title"><span class="sub-num">5.2</span>Training trajectory <span class="mby">measured by us</span></h2>
+        <table class="s-table">
+          <thead>
+            <tr><th>Metric</th><th>iter ~23</th><th>iter ~287</th><th>end of run</th><th>Reading</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Mean reward</td><td>-2.86</td><td>-0.52</td><td>-0.10</td><td>forward progress replaces falling</td></tr>
+            <tr><td>Episode length (steps)</td><td>18 to 33</td><td>42</td><td>128</td><td>600% duration increase</td></tr>
+            <tr><td>Falls per 50-iter window</td><td>340</td><td>falling</td><td>100</td><td>70.59% reduction</td></tr>
+            <tr><td>Catastrophic base-height collapses</td><td>frequent</td><td>rare</td><td>0 sustained from iter ~1.7k</td><td>no face-plants</td></tr>
+            <tr><td><code>terrain_levels</code></td><td>0.046</td><td>rising</td><td>rising</td><td>curriculum auto-hardens the terrain</td></tr>
+          </tbody>
+        </table>
+
+        <p class="d-p"><strong>Diagnostic habit:</strong> watch the termination reasons (<code>bad_orientation</code>, <code>base_height</code>). They tell you <em>how</em> the robot is failing, which tells you what the reward function is still missing.</p>
+      </div>
+
+      <!-- ═══ 06 · STAGE 2 CNN WORLD MODEL ═══ -->
+      <div class="detail-panel" id="panel-06" data-label="06 · Stage 2 · CNN World Model">
+        <div class="p01-head">
+          <h1 class="p01-title">6. Stage 2: CNN World Model</h1>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">6.1</span>Data collection</h2>
+        <p class="d-p">The world model trains on transitions: <code>(state, action, next_state)</code>, logged from rollouts of the trained policy while the robot carries a payload on uneven terrain.</p>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">python collect_transitions.py</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># collect_transitions.py</span>
+<span class="ck">import</span> numpy <span class="ck">as</span> np, torch, os
+
+SHARD = 10_000
+out = os.path.expanduser(<span class="cs">"~/wm_data"</span>); os.makedirs(out, exist_ok=<span class="cn">True</span>)
+buf = {<span class="cs">"state"</span>: [], <span class="cs">"action"</span>: [], <span class="cs">"next_state"</span>: []}; shard = 0
+
+<span class="ck">def</span> flush():
+    <span class="ck">global</span> shard
+    np.savez_compressed(<span class="cs">f"{out}/shard_{shard:04d}.npz"</span>,
+        **{k: np.asarray(v, dtype=np.float32) <span class="ck">for</span> k, v <span class="ck">in</span> buf.items()})
+    [v.clear() <span class="ck">for</span> v <span class="ck">in</span> buf.values()]; shard += 1
+
+obs, _ = env.reset()
+<span class="ck">for</span> step <span class="ck">in</span> range(200_000):
+    <span class="ck">with</span> torch.no_grad():
+        action = policy(obs)
+    next_obs, reward, done, info = env.step(action)
+    <span class="ck">if not</span> done.any():                      <span class="cm"># do not log across a reset; see below</span>
+        buf[<span class="cs">"state"</span>].append(obs.cpu().numpy())
+        buf[<span class="cs">"action"</span>].append(action.cpu().numpy())
+        buf[<span class="cs">"next_state"</span>].append(next_obs.cpu().numpy())
+        <span class="ck">if</span> len(buf[<span class="cs">"state"</span>]) &gt;= SHARD: flush()
+        obs = next_obs
+    <span class="ck">else</span>:
+        obs, _ = env.reset()
+flush()</pre>
+        </div>
+
+        <div class="mistake">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary"><strong>Mistake: do not log transitions that cross an episode reset.</strong></p>
+          <p class="mistake-detail">When an episode (an action) ends and the environment resets, the last state of the old episode and the first state of the new one are unrelated. If you log that pair as a transition, you are teaching the model that the robot can teleport. Filter on the <code>done</code> flag, as above. This kind of error is easy to miss at collection time and only shows up later as open-loop rollouts (6.4) that diverge at unpredictable points.</p>
+        </div>
+
+        <p class="d-p"><strong>Document the state layout the moment you fix it (<code>DATA_SCHEMA.md</code>).</strong> Six months later, "what is index 37 of the state vector" is unanswerable without it. The structure we used:</p>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">markdown DATA_SCHEMA.md</span></div>
+<pre>state (float32):
+  joint positions (rad), 29-DOF G1
+  joint / actuator velocities (rad/s)
+  base linear velocity (m/s)
+  base angular velocity (rad/s)
+  projected gravity
+  velocity command (vx, vy, yaw)
+  load pose relative to torso (position + orientation)
+action:
+  target joint-position offsets
+window:
+  K stacked frames in, delta-state at t+1 out</pre>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">6.2</span>Model design</h2>
+        <p class="d-p">The <code>state_dim</code>, <code>action_dim</code>, and <code>K</code> below are placeholders matching the example schema in 6.1. Set them to your real observation and action sizes.</p>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">python world_model.py</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># world_model.py</span>
+<span class="ck">import</span> torch, torch.nn <span class="ck">as</span> nn
+
+<span class="ck">class</span> <span class="cn">CNNWorldModel</span>(nn.Module):
+    <span class="ck">def</span> __init__(self, state_dim=76, action_dim=29, K=4, hidden=256):
+        super().__init__()
+        in_ch = state_dim + action_dim
+        self.encoder = nn.Sequential(
+            nn.Conv1d(in_ch, hidden, 3, padding=1), nn.SiLU(),
+            nn.Conv1d(hidden, hidden, 3, padding=1), nn.SiLU(),
+            nn.Conv1d(hidden, hidden, K, padding=0), nn.SiLU(),
+        )
+        self.head = nn.Sequential(nn.Linear(hidden, hidden), nn.SiLU(),
+                                  nn.Linear(hidden, state_dim))
+
+    <span class="ck">def</span> forward(self, states, actions):            <span class="cm"># (B,K,Ds), (B,K,Da)</span>
+        x = torch.cat([states, actions], -1).transpose(1, 2)
+        <span class="ck">return</span> self.head(self.encoder(x).squeeze(-1))   <span class="cm"># delta-state</span></pre>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">6.3</span>Training loop</h2>
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">python train_wm.py</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># train_wm.py</span>
+<span class="ck">import</span> torch, numpy <span class="ck">as</span> np, glob, os
+<span class="ck">from</span> torch.utils.data <span class="ck">import</span> Dataset, DataLoader
+
+<span class="ck">class</span> <span class="cn">Transitions</span>(Dataset):
+    <span class="ck">def</span> __init__(self, pattern, K=4):
+        d = [np.load(f) <span class="ck">for</span> f <span class="ck">in</span> sorted(glob.glob(pattern))]
+        self.s  = np.concatenate([x[<span class="cs">"state"</span>] <span class="ck">for</span> x <span class="ck">in</span> d])
+        self.a  = np.concatenate([x[<span class="cs">"action"</span>] <span class="ck">for</span> x <span class="ck">in</span> d])
+        self.ns = np.concatenate([x[<span class="cs">"next_state"</span>] <span class="ck">for</span> x <span class="ck">in</span> d])
+        self.K = K
+        self.mu, self.sd = self.s.mean(0), self.s.std(0) + 1e-6
+        np.savez(<span class="cs">"norm_stats.npz"</span>, mu=self.mu, sd=self.sd)
+    <span class="ck">def</span> __len__(self):  <span class="ck">return</span> len(self.s) - self.K
+    <span class="ck">def</span> __getitem__(self, i):
+        sl = slice(i, i + self.K)
+        x  = (self.s[sl] - self.mu) / self.sd
+        y  = (self.ns[i+self.K-1] - self.s[i+self.K-1]) / self.sd
+        <span class="ck">return</span> (torch.from_numpy(x).float(),
+                torch.from_numpy(self.a[sl]).float(),
+                torch.from_numpy(y).float())
+
+ds = Transitions(os.path.expanduser(<span class="cs">"~/wm_data/shard_*.npz"</span>))
+n_val = len(ds)//10
+tr, va = torch.utils.data.random_split(ds, [len(ds)-n_val, n_val])
+tl = DataLoader(tr, 512, shuffle=<span class="cn">True</span>,  num_workers=4, pin_memory=<span class="cn">True</span>)
+vl = DataLoader(va, 512, shuffle=<span class="cn">False</span>, num_workers=2)
+
+m = CNNWorldModel().cuda()
+opt = torch.optim.AdamW(m.parameters(), lr=3e-4, weight_decay=1e-4)
+sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=50)
+best = float(<span class="cs">"inf"</span>)
+<span class="ck">for</span> ep <span class="ck">in</span> range(50):
+    m.train()
+    <span class="ck">for</span> s,a,y <span class="ck">in</span> tl:
+        loss = torch.nn.functional.mse_loss(m(s.cuda(),a.cuda()), y.cuda())
+        opt.zero_grad(); loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)  <span class="cm"># RL data has outliers</span>
+        opt.step()
+    sched.step()
+    m.eval(); v = 0
+    <span class="ck">with</span> torch.no_grad():
+        <span class="ck">for</span> s,a,y <span class="ck">in</span> vl:
+            v += torch.nn.functional.mse_loss(m(s.cuda(),a.cuda()), y.cuda()).item()*len(s)
+    v /= len(va); print(<span class="cs">f"epoch {ep:02d}  val {v:.5f}"</span>)
+    <span class="ck">if</span> v &lt; best: best = v; torch.save(m.state_dict(), <span class="cs">"wm_best.pt"</span>)</pre>
+        </div>
+
+        <h2 class="sub-title"><span class="sub-num">6.4</span>Evaluation: open-loop rollouts</h2>
+        <p class="d-p">One-step error understates compounding drift. The honest metric for a learned dynamics model is multi-step open-loop error: feed the model its own predictions and see how far it stays accurate (Nagabandi et al., 2018; Chua et al., 2018). No off-the-shelf test fit our setup, so we wrote one:</p>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">python open_loop_rollout</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cs">@torch.no_grad()</span>
+<span class="ck">def</span> open_loop_rollout(model, init_window, actions, horizon=50):
+    <span class="cs">"""Feed the model its OWN predictions for `horizon` steps."""</span>
+    K = init_window.shape[1]
+    win, preds = init_window.clone(), []
+    <span class="ck">for</span> t <span class="ck">in</span> range(horizon):
+        nxt = win[:, -1] + model(win, actions[:, t:t+K])
+        preds.append(nxt)
+        win = torch.cat([win[:, 1:], nxt.unsqueeze(1)], 1)
+    <span class="ck">return</span> torch.stack(preds, 1)</pre>
+        </div>
+
+        <p class="d-p"><strong>Reading the failure signatures:</strong></p>
+        <table class="s-table">
+          <thead><tr><th>Symptom</th><th>Likely cause</th></tr></thead>
+          <tbody>
+            <tr><td>error explodes by step ~3</td><td>deltas not normalized, or the normalization stats do not match between training and eval</td></tr>
+            <tr><td>explosion at random horizons</td><td>reset-crossing transitions in the training data (6.1)</td></tr>
+            <tr><td>smooth drift after 20 to 50 steps</td><td>expected at this model scale</td></tr>
+          </tbody>
+        </table>
+
+        <p class="d-p"><strong>Result: 7x improvement in median distance traversed under load, world-model-guided versus the standard policy.</strong> <span class="mby">measured by us</span></p>
+      </div>
+
+      <!-- ═══ 07 · SERVING & DEPLOY ═══ -->
+      <div class="detail-panel" id="panel-07" data-label="07 · Serving · Backend · Viewer · Deploy">
+        <div class="p01-head">
+          <h1 class="p01-title">7. Serving: Backend, Viewer, Deploy</h1>
+        </div>
+
+        <p class="d-p"><strong>The request loop, front to back:</strong></p>
+
+        <table class="s-table s-table-p01">
+          <thead>
+            <tr><th class="col-num">Step</th><th>What happens</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">1</td>
+              <td>You drag a slider: <code>incline_deg</code>, <code>payload_kg</code>, <code>friction</code>, <code>num_slopes</code>, <code>speed_mps</code></td>
+            </tr>
+            <tr>
+              <td class="col-num">2</td>
+              <td>Browser sends those 5 params as a POST request to a FastAPI server on the VM (FastAPI = Python framework that turns functions into REST endpoints)</td>
+            </tr>
+            <tr>
+              <td class="col-num">3</td>
+              <td>Server runs <code>run_rollout()</code>, which produces a rollout: a per-frame list of joint positions for the robot to play back</td>
+            </tr>
+            <tr>
+              <td class="col-num">4</td>
+              <td>Returns the rollout as JSON (<code>{fps, frames}</code>)</td>
+            </tr>
+            <tr>
+              <td class="col-num">5</td>
+              <td>Browser renders it with Three.js (WebGL 3D library), loading the G1's URDF (Unified Robot Description Format: the XML file defining the robot's links, joints, and mesh references)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">python backend/app.py</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># backend/app.py</span>
+<span class="ck">from</span> fastapi <span class="ck">import</span> FastAPI
+<span class="ck">from</span> fastapi.middleware.cors <span class="ck">import</span> CORSMiddleware
+<span class="ck">from</span> pydantic <span class="ck">import</span> BaseModel
+
+app = FastAPI()
+<span class="cm"># CORS middleware: lets the browser (a different origin) call this API without being blocked</span>
+app.add_middleware(CORSMiddleware, allow_origins=[<span class="cs">"*"</span>],
+                   allow_methods=[<span class="cs">"*"</span>], allow_headers=[<span class="cs">"*"</span>])
+
+<span class="ck">class</span> <span class="cn">RolloutRequest</span>(BaseModel):   <span class="cm"># Pydantic model: validates + types the incoming JSON</span>
+    incline_deg: float = 15; payload_kg: float = 20
+    friction: float = 0.6;   num_slopes: int = 3; speed_mps: float = 1.2
+
+<span class="cs">@app.get(<span class="cs">"/api/health"</span>)</span>
+<span class="ck">def</span> health(): <span class="ck">return</span> {<span class="cs">"status"</span>: <span class="cs">"ok"</span>}
+
+<span class="cs">@app.post(<span class="cs">"/api/rollout"</span>)</span>
+<span class="ck">def</span> rollout(req: RolloutRequest):
+    frames = run_rollout(req)   <span class="cm"># inference.py: build env from params, produce per-frame joints</span>
+    <span class="ck">return</span> {<span class="cs">"fps"</span>: 30, <span class="cs">"frames"</span>: frames}</pre>
+        </div>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash run + tunnel</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm"># On the VM: serve the app with uvicorn (ASGI server), bound to 0.0.0.0 so it's reachable from outside</span>
+uvicorn app:app --host 0.0.0.0 --port 8000
+
+<span class="cm"># On your laptop: SSH local port-forward. Maps localhost:8000 -&gt; VM:8000 through the SSH tunnel.</span>
+<span class="cm"># Avoids opening a firewall port on the VM.</span>
+ssh -L 8000:localhost:8000 youruser@YOUR_VM_IP</pre>
+        </div>
+
+        <div class="mistake mistake-bf-wrap">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary">the deployed frontend couldn't reach the backend</p>
+          <div class="mistake-bf">
+            <div class="mistake-bf-label">Broke</div>
+            <div class="mistake-bf-body">Frontend on Vercel is served over HTTPS. The backend answers at a plain HTTP VM address. Browsers enforce a mixed content policy: an HTTPS page can't fetch from an HTTP origin. The <code>fetch()</code> is blocked. The error shows up in the browser console (<code>Mixed Content: … requested an insecure resource</code>), but nothing shows on screen, so if you're only watching the demo it looks like the robot just froze.</div>
+          </div>
+          <div class="mistake-bf">
+            <div class="mistake-bf-label">Fix</div>
+            <div class="mistake-bf-body">A reverse proxy rewrite in <code>vercel.json</code>. Requests to <code>/api/*</code> get proxied server-side by Vercel to the HTTP backend. The browser only ever makes a same-origin HTTPS request; the insecure hop happens on Vercel's infra, where the mixed-content rule doesn't apply.</div>
+          </div>
+        </div>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">json vercel.json</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre><span class="cm">// vercel.json</span>
+{ <span class="cs">"rewrites"</span>: [
+  { <span class="cs">"source"</span>: <span class="cs">"/api/:path*"</span>, <span class="cs">"destination"</span>: <span class="cs">"http://YOUR_VM_IP:8000/api/:path*"</span> }
+] }</pre>
+        </div>
+
+        <blockquote class="blockquote">Ship a client-side fallback rollout too: a function that synthesizes plausible joint trajectories in-browser. If the backend errors or the VM is stopped mid-demo, the request handler catches the failure and the robot still animates instead of freezing in front of a judge.</blockquote>
+
+        <div class="mistake mistake-bf-wrap">
+          <div class="mistake-head">
+            <span class="mistake-tag">Mistake</span>
+          </div>
+          <p class="mistake-summary">fresh clone rendered the robot with no geometry</p>
+          <div class="mistake-bf">
+            <div class="mistake-bf-label">Broke</div>
+            <div class="mistake-bf-body">The URDF references mesh files (<code>.stl</code>, ~50MB total) for each link's visual geometry. Binaries that size don't belong in git, so they're gitignored, correctly. But the fetch step wasn't in the README. On a fresh <code>git clone</code>, the URDF loaded with valid joints and kinematics but no meshes to render, so the viewer showed nothing.</div>
+          </div>
+          <div class="mistake-bf">
+            <div class="mistake-bf-label">Fix</div>
+            <div class="mistake-bf-body">If you gitignore required assets, put the fetch command in the README so a fresh clone is one step from working.</div>
+          </div>
+        </div>
+
+        <div class="d-code">
+          <div class="d-code-head"><span class="d-code-lang">bash fetch g1 meshes</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
+<pre>git clone --depth 1 https://github.com/unitreerobotics/unitree_rl_gym.git /tmp/u
+cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
+        </div>
+      </div>
+
+      <!-- ═══ 08 · JEPA REBUILD ═══ -->
+      <div class="detail-panel" id="panel-08" data-label="08 · The JEPA Rebuild (Post-Hackathon)">
+        <div class="p01-head">
+          <h1 class="p01-title">8. The JEPA Build (After the Hackathon)</h1>
+        </div>
+
+        <p class="d-p">After the event, a teammate (Amogh) built the JEPA-based approach with enough time to do the integration properly. It produced a working policy on its task.</p>
+
+        <div class="info-note">
+          <div class="info-note-head"><span class="info-note-tag">Note</span></div>
+          <div class="info-note-body">This is a different robot and a different task than the CNN world model in the rest of this guide, so it is not a head-to-head comparison. It is the same architecture-selection principle from Section 2, applied when integration time is available instead of scarce.</div>
+        </div>
+
+        <p class="d-p"><strong>What the build is:</strong></p>
+
+        <table class="s-table">
+          <thead><tr><th>Component</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Vision-language backbone</td><td>Qwen3-VL-2B-Instruct (loaded pretrained)</td></tr>
+            <tr><td>Video encoder</td><td><code>facebook/vjepa2-vitl-fpc64-256</code> (V-JEPA 2), frozen</td></tr>
+            <tr><td>Action head</td><td>DiT-B, trained from random initialization, ~2.77B trainable parameters</td></tr>
+            <tr><td>Robot</td><td>LeRobot SO-101 arm, 6-DOF joint space</td></tr>
+            <tr><td>Task</td><td>place a pink Lego brick into a transparent box</td></tr>
+            <tr><td>Reference</td><td>the VLA-JEPA paper and its released configs (Droid, LIBERO, RT-1, FR3)</td></tr>
+          </tbody>
+        </table>
+
+        <p class="d-p">The video encoder is frozen, so it acts as a fixed feature extractor. The trainable work is the DiT-B action head, trained from scratch.</p>
+
+        <p class="d-p"><strong>Why the training was cheap but the integration was not:</strong></p>
+
+        <p class="d-p">Because the encoder is frozen, the compute cost of training is low. The cost was in adapting the reference implementation to a robot it did not support. Every released VLA-JEPA config assumes an 8-dimensional end-effector-pose representation for both action and state. The SO-101 is 6-DOF joint space, a different action representation the codebase had no path for. Four pieces had to be built from scratch:</p>
+
+        <table class="s-table">
+          <thead><tr><th>What was missing</th><th>What was built</th></tr></thead>
+          <tbody>
+            <tr><td>The model expected 8-dim end-effector pose; the arm uses 6-DOF joint angles</td><td>a new mapping between the robot's joints and the model's expected action format</td></tr>
+            <tr><td>No configuration existed for the SO-101</td><td>a new data configuration for this robot</td></tr>
+            <tr><td>The LeRobot dataset format did not match what the pipeline expected</td><td>dataset format conversion</td></tr>
+            <tr><td>The training pipeline assumed end-effector pose throughout</td><td>a training pipeline that bridges the two representations</td></tr>
+          </tbody>
+        </table>
+
+        <blockquote class="quote-attributed">
+          <span class="quote-attr">Note from Amogh:</span>
+          <span class="quote-body">The compute wasn't the hard part. Every released VLA-JEPA config assumes an 8-dim end-effector-pose action and state. SO-101 is 6-DOF joint space, a fundamentally different action representation the codebase didn't support. I had to build the embodiment mapping, the data configuration, the dataset format conversions, and the training pipeline to bridge the representations, all from scratch.</span>
+        </blockquote>
+
+        <p class="d-p"><strong>The general point:</strong></p>
+
+        <p class="d-p">A frozen pretrained encoder carries representations learned from large-scale video pretraining (Bardes et al., 2024), so the task-specific data needed to train the head is small (Assran et al., 2023). What you pay instead is integration time to connect the model to your specific robot, and that cost is roughly fixed regardless of deadline. That is why this approach does not fit inside a 24-hour window but is routine with a week.</p>
+
+        <p class="d-p">Replication: project page <a href="https://salty.tenacelabs.com" target="_blank">salty.tenacelabs.com</a>; code and weights on Amogh's GitHub and Hugging Face.</p>
+      </div>
+
+      <!-- ═══ 09 · MISTAKE LEDGER ═══ -->
+      <div class="detail-panel" id="panel-09" data-label="09 · Mistake Ledger">
+        <div class="p01-head">
+          <h1 class="p01-title">Mistake Ledger</h1>
+        </div>
+
+        <table class="s-table s-table-mistakes">
+          <thead>
+            <tr><th class="ml-num">#</th><th>Mistake</th><th>What happened and the fix</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ml-num">1</td>
+              <td><strong>No terminal agent</strong></td>
+              <td>Drove SSH and pip by hand from PowerShell for half the event. <strong>Fix:</strong> add an agent on the VM in minute one (3.5) and hand it the installs, tmux sessions, monitoring, and VM stop.</td>
+            </tr>
+            <tr>
+              <td class="ml-num">2</td>
+              <td><strong>Provisioned an H100 before checking Isaac Sim needs RT cores</strong></td>
+              <td>The most expensive GPU could not run the simulator. <strong>Fix:</strong> check the compatibility table before renting anything (3.2).</td>
+            </tr>
+            <tr>
+              <td class="ml-num">3</td>
+              <td><strong>Attempted JEPA under the hackathon deadline</strong></td>
+              <td>The integration work is measured in days, not hours. <strong>Fix:</strong> keep integration-heavy architectures outside the hackathon window (Sections 2, 8).</td>
+            </tr>
+            <tr>
+              <td class="ml-num">4</td>
+              <td><strong>Switched from venv to conda mid-event and lost every package</strong></td>
+              <td>Environments do not share. <strong>Fix:</strong> pick one manager and run one setup script (Section 4).</td>
+            </tr>
+            <tr>
+              <td class="ml-num">5</td>
+              <td><strong>Read the sponsor's hackathon docs at hour 7, not hour 1</strong></td>
+              <td>The vendor's <code>hackathon-*.md</code> files contained the exact shortcuts we needed. <strong>Fix:</strong> read them first.</td>
+            </tr>
+            <tr>
+              <td class="ml-num">6</td>
+              <td><strong>First training run without tmux</strong></td>
+              <td>Died at iteration 7 on an SSH reset. <strong>Fix:</strong> launch long runs inside tmux (5.1).</td>
+            </tr>
+            <tr>
+              <td class="ml-num">7</td>
+              <td><strong>Hunted for the promo-code field in the billing UI</strong></td>
+              <td><strong>Fix:</strong> the sponsor booth applies it directly in minutes (3.1).</td>
+            </tr>
+            <tr>
+              <td class="ml-num">8</td>
+              <td><strong>Left the VM running during frontend work</strong></td>
+              <td>Bled credits on an idle GPU. <strong>Fix:</strong> stop the VM; the disk persists; automate it with <code>idle_guard.sh</code> (3.4).</td>
+            </tr>
+            <tr>
+              <td class="ml-num">9</td>
+              <td><strong>Reset-crossing transitions in the world-model data</strong></td>
+              <td>Taught the model that the robot teleports. <strong>Fix:</strong> filter on the <code>done</code> flag (6.1); the bug surfaces in open-loop eval (6.4).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ═══ 10 · RESULTS ═══ -->
+      <div class="detail-panel" id="panel-10" data-label="10 · Results Summary">
+        <h1 class="detail-title">Results Summary</h1>
+        <table class="s-table">
+          <thead><tr><th>Claim</th><th>Number</th><th>Provenance</th></tr></thead>
+          <tbody>
+            <tr><td>Fall-rate reduction, uneven terrain</td><td>70.59%</td><td>falls per 50-iter window, 340 → 100 <span class="mby">measured by us</span></td></tr>
+            <tr><td>Transport duration until failure</td><td>+600%</td><td>mean episode length, 18 → 128 steps <span class="mby">measured by us</span></td></tr>
+            <tr><td>Median distance traversed under load</td><td>7×</td><td>world-model-guided vs. standard policy, open-loop eval <span class="mby">measured by us</span></td></tr>
+            <tr><td>Catastrophic base-height collapses</td><td>0 sustained</td><td>from iteration ~1.7k <span class="mby">measured by us</span></td></tr>
+            <tr><td>Compute</td><td>1× L40S; ~10 h RL + ~2 h WM</td><td>~$30 of credit <span class="mby">measured by us</span></td></tr>
+          </tbody>
+        </table>
+        <div class="note"><strong>Reporting convention:</strong> number, before/after, provenance. No adjectives.</div>
+      </div>
+
+      <!-- ═══ REFERENCES ═══ -->
+      <div class="detail-panel" id="panel-refs" data-label="References">
+        <h1 class="detail-title">References</h1>
+        <p class="d-p">All <span class="mby">measured by us</span> numbers come from our training logs and custom evaluations; everything else is cited or reproducible from the commands above.</p>
+        <ol class="refs-list">
+          <li>Ha, D. and Schmidhuber, J. (2018). World Models. <em>arXiv:1803.10122</em>.</li>
+          <li>Schulman, J. et al. (2017). Proximal Policy Optimization Algorithms. <em>arXiv:1707.06347</em>.</li>
+          <li>Rudin, N. et al. (2022). Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning. <em>CoRL. arXiv:2109.11978</em>.</li>
+          <li>Nagabandi, A. et al. (2018). Neural Network Dynamics for Model-Based Deep Reinforcement Learning with Model-Free Fine-Tuning. <em>ICRA. arXiv:1708.02596</em>.</li>
+          <li>Chua, K. et al. (2018). Deep Reinforcement Learning in a Handful of Trials using Probabilistic Dynamics Models (PETS). <em>NeurIPS. arXiv:1805.12114</em>.</li>
+          <li>Assran, M. et al. (2023). Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA). <em>CVPR. arXiv:2301.08243</em>.</li>
+          <li>Bardes, A. et al. (2024). Revisiting Feature Prediction for Learning Visual Representations from Video (V-JEPA). <em>arXiv:2404.08471</em>.</li>
+          <li>Hafner, D. et al. (2023). Mastering Diverse Domains through World Models (DreamerV3). <em>arXiv:2301.04104</em>.</li>
+          <li>The VLA-JEPA paper referenced by the rebuild in Section 8 (see the project page for the exact citation).</li>
+        </ol>
+        <div class="note">Terrain, UC Berkeley AI Hackathon 2026, Nebius Physical AI Track.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══ TYPED INTRO ═══  (slow + smooth)
+   Total sequence:
+     60ms   pre-roll (blank + blinking cursor)
+     910ms  typing "Terrain" (7 chars × 130ms)
+     350ms  hold the word rests, still center
+     900ms  FLIP: intro slides to top-left, overlay fades, headline mask-reveals
+     1300ms after body.ready pill branches draw in */
+(function () {
+  const word = document.getElementById('introWord');
+  const intro = document.getElementById('intro');
+  const target = 'Terrain';
+  let i = 0;
+  function typeNext() {
+    if (i >= target.length) {
+      setTimeout(() => {
+        intro.classList.add('to-corner');
+        document.body.classList.add('ready');
+        setTimeout(positionAndDrawBranches, 1300);
+      }, 350);
+      return;
+    }
+    word.textContent = target.slice(0, i + 1);
+    i++;
+    setTimeout(typeNext, 130);
+  }
+  setTimeout(typeNext, 60);
+})();
+
+/* ═══ WRAP EACH .row-name IN A MASK (for scroll-triggered reveal) ═══ */
+document.querySelectorAll('.row .row-name').forEach(el => {
+  const mask = document.createElement('span');
+  mask.className = 'row-name-mask';
+  el.parentNode.insertBefore(mask, el);
+  mask.appendChild(el);
+});
+
+/* ═══ INDEX ROW REVEAL ON SCROLL INTO VIEW (one-shot) ═══ */
+(function () {
+  const list = document.querySelector('.index-list');
+  if (!list) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const rows = list.querySelectorAll('.row');
+        rows.forEach((row, i) => {
+          setTimeout(() => row.classList.add('revealed'), i * 60);
+        });
+        io.disconnect();
+      }
+    });
+  }, { threshold: 0.15 });
+  io.observe(list);
+})();
+
+/* ═══ BRANCH PILLS tree diagram in right margin, stacked with 70px gaps ═══ */
+const PILL_CONFIGS = [
+  { cls: 'p1', anchor: 'beginners' },
+  { cls: 'p3', anchor: 'taught' },
+  { cls: 'p2', anchor: 'humanoid' },
+  { cls: 'p4', anchor: 'broken' },
+];
+const PILL_GAP = 70;
+
+/* Measure each pill's true collapsed + expanded content width, apply as CSS vars.
+   Uses offsetWidth (not getBoundingClientRect) because pills carry
+   transform: scale(0.85) before .drawn is added bounding rects include the
+   transform, which was under-reporting content width by 15%. */
+function measurePillWidths() {
+  document.querySelectorAll('.branch-pill').forEach(pill => {
+    const shortSpan = pill.querySelector('.p-short');
+    const fullSpan  = pill.querySelector('.p-full');
+    if (!shortSpan || !fullSpan) return;
+
+    // Save state
+    const origMax       = pill.style.maxWidth;
+    const origVis       = pill.style.visibility;
+    const origOverflow  = pill.style.overflow;
+    const origTransform = pill.style.transform;
+
+    // Un-clamp, un-transform, hide visually
+    pill.style.maxWidth   = 'none';
+    pill.style.overflow   = 'visible';
+    pill.style.transform  = 'none';       // strip scale(0.85) for accurate layout width
+    pill.style.visibility = 'hidden';
+
+    // offsetWidth = layout box width, ignores transforms
+    // Full: both spans in grid stack, cell sized by wider (.p-full)
+    const fullW = pill.offsetWidth;
+
+    // Short: hide .p-full so grid cell shrinks to short's width
+    const origDisplay = fullSpan.style.display;
+    fullSpan.style.display = 'none';
+    const shortW = pill.offsetWidth;
+    fullSpan.style.display = origDisplay;
+
+    // Restore
+    pill.style.maxWidth   = origMax;
+    pill.style.overflow   = origOverflow;
+    pill.style.transform  = origTransform;
+    pill.style.visibility = origVis;
+
+    // Generous buffer subpixel rounding + font-render variability
+    const wShort = Math.ceil(shortW + 12);
+    const wFull  = Math.ceil(fullW  + 24);
+    pill.style.setProperty('--w-short', wShort + 'px');
+    pill.style.setProperty('--w-full',  wFull  + 'px');
+    pill.dataset.wShort = wShort;
+    pill.dataset.wFull  = wFull;
+  });
+}
+
+function layoutBranches() {
+  const heroInner = document.querySelector('.hero-inner');
+  const headline  = document.querySelector('.headline-block');
+  const svg = document.getElementById('branchesSvg');
+  if (!heroInner || !headline || !svg) return [];
+
+  const heroRect = heroInner.getBoundingClientRect();
+  const hRect = headline.getBoundingClientRect();
+  if (heroRect.width < 10) return [];
+
+  const vpW = window.innerWidth;
+  const safeR = vpW * 0.03;   // 3vw safety margin from viewport right
+  const idealPillX = hRect.right + 40;
+
+  svg.setAttribute('width', heroRect.width);
+  svg.setAttribute('height', heroRect.height);
+  svg.innerHTML = '';
+
+  // Collect items with measured widths
+  const items = [];
+  PILL_CONFIGS.forEach((cfg) => {
+    const anchor = document.querySelector('.hero-inner [data-anchor="' + cfg.anchor + '"]');
+    const pill = document.querySelector('.branch-pill.' + cfg.cls);
+    if (!anchor || !pill) return;
+    const aRect = anchor.getBoundingClientRect();
+    const wFull  = parseFloat(pill.dataset.wFull)  || parseFloat(getComputedStyle(pill).getPropertyValue('--w-full'))  || 300;
+    const wShort = parseFloat(pill.dataset.wShort) || parseFloat(getComputedStyle(pill).getPropertyValue('--w-short')) || 120;
+    const pillH = pill.offsetHeight || 38;
+    items.push({ cfg, anchor, pill, aRect, wFull, wShort, pillH, anchorMidY: aRect.top + aRect.height / 2 });
+  });
+
+  // Sort top-to-bottom by anchor Y so the tree reads visually
+  items.sort((a, b) => a.anchorMidY - b.anchorMidY);
+
+  // Y assignments (enforce PILL_GAP minimum spacing)
+  let prevY = -Infinity;
+  items.forEach(it => {
+    const idealY = it.anchorMidY - it.pillH / 2;
+    it.pillTopVP = Math.max(idealY, prevY + PILL_GAP);
+    prevY = it.pillTopVP;
+  });
+
+  items.forEach(it => {
+    const topLocal = it.pillTopVP - heroRect.top;
+    it.pill.style.top = topLocal + 'px';
+
+    // Per-pill viewport safety: if expanded width crosses right edge, right-anchor instead
+    const overflowsRight = idealPillX + it.wFull > vpW - safeR;
+    let pillLeftVP;
+    if (overflowsRight) {
+      // Right-anchor: pill's right edge locked at (vpW - safeR).
+      // Expand leftward via max-width. transform-origin flips to right center.
+      const targetRightVP = vpW - safeR;
+      const rightLocal    = heroRect.right - targetRightVP;
+      it.pill.style.left  = 'auto';
+      it.pill.style.right = rightLocal + 'px';
+      it.pill.style.transformOrigin = 'right center';
+      // Branch endpoint at pill's collapsed left edge
+      pillLeftVP = targetRightVP - it.wShort;
+    } else {
+      it.pill.style.right = 'auto';
+      it.pill.style.left  = (idealPillX - heroRect.left) + 'px';
+      it.pill.style.transformOrigin = 'left center';
+      pillLeftVP = idealPillX;
+    }
+
+    // Branch: cubic bezier from anchor word → pill's near edge
+    const ax = it.aRect.right - heroRect.left;
+    const ay = it.anchorMidY - heroRect.top;
+    const px = pillLeftVP - heroRect.left;
+    const py = topLocal + it.pillH / 2;
+    const dx = px - ax;
+    const c1x = ax + dx * 0.55;
+    const c1y = ay;
+    const c2x = ax + dx * 0.45;
+    const c2y = py;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M ' + ax + ' ' + ay
+      + ' C ' + c1x + ' ' + c1y + ', ' + c2x + ' ' + c2y + ', ' + px + ' ' + py);
+    path.setAttribute('class', 'branch-path');
+    path.dataset.cls = it.cfg.cls;
+    svg.appendChild(path);
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', ax);
+    dot.setAttribute('cy', ay);
+    dot.setAttribute('r', '3');
+    dot.setAttribute('class', 'branch-dot');
+    dot.dataset.cls = it.cfg.cls;
+    svg.appendChild(dot);
+  });
+
+  return items.map(it => it.cfg.cls);
+}
+
+function animateBranches(orderedCls) {
+  const order = orderedCls || PILL_CONFIGS.map(c => c.cls);
+  order.forEach((cls, i) => {
+    const path = document.querySelector('.branch-path[data-cls="' + cls + '"]');
+    const dot  = document.querySelector('.branch-dot[data-cls="'  + cls + '"]');
+    const pill = document.querySelector('.branch-pill.' + cls);
+    // Each branch: path draws 0.5s, then dot pops, then pill scales in
+    setTimeout(() => { if (path) path.style.strokeDashoffset = '0'; },      i * 150);
+    setTimeout(() => { if (dot)  dot.style.opacity = '1'; },                 i * 150 + 300);
+    setTimeout(() => { if (pill) pill.classList.add('drawn'); },             i * 150 + 380);
+  });
+}
+
+// Pill hover thickens its branch to 2px
+document.querySelectorAll('.branch-pill').forEach(pill => {
+  const cls = Array.from(pill.classList).find(c => /^p\d$/.test(c));
+  if (!cls) return;
+  pill.addEventListener('mouseenter', () => {
+    const p = document.querySelector('.branch-path[data-cls="' + cls + '"]');
+    if (p) p.classList.add('hover-thick');
+  });
+  pill.addEventListener('mouseleave', () => {
+    const p = document.querySelector('.branch-path[data-cls="' + cls + '"]');
+    if (p) p.classList.remove('hover-thick');
+  });
+});
+
+function positionAndDrawBranches() {
+  measurePillWidths();       // must precede layout so wFull/wShort are accurate
+  const order = layoutBranches();
+  animateBranches(order);
+}
+
+function snapBranchesFinal() {
+  document.querySelectorAll('.branch-path').forEach(p => { p.style.strokeDashoffset = '0'; });
+  document.querySelectorAll('.branch-dot').forEach(d => { d.style.opacity = '1'; });
+  document.querySelectorAll('.branch-pill').forEach(p => p.classList.add('drawn'));
+}
+
+let resizeT;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => {
+    measurePillWidths();     // font metrics don't change but pill container width might
+    layoutBranches();
+    snapBranchesFinal();
+  }, 120);
+});
+
+/* ═══ FLOATING CURSOR-FOLLOWING GHOST (index rows) ═══ */
+(function () {
+  const ghost = document.getElementById('rowGhost');
+  if (!ghost) return;
+  let tx = 0, ty = 0, cx = 0, cy = 0, on = false;
+  document.querySelectorAll('.row').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+      ghost.textContent = row.dataset.id;
+      ghost.classList.add('on');
+      on = true;
+    });
+    row.addEventListener('mouseleave', () => {
+      ghost.classList.remove('on');
+      on = false;
+    });
+  });
+  window.addEventListener('mousemove', e => {
+    if (!on) return;
+    // Center the huge number roughly around the cursor (offset for its size)
+    tx = e.clientX - 220;
+    ty = e.clientY - 260;
+  });
+  function frame() {
+    cx += (tx - cx) * 0.09;
+    cy += (ty - cy) * 0.09;
+    ghost.style.transform = 'translate(' + cx + 'px, ' + cy + 'px)';
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ═══ SCROLL PROGRESS BAR ═══ */
+(function () {
+  const fill = document.getElementById('scrollProgressFill');
+  if (!fill) return;
+  function onScroll() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? window.scrollY / max : 0;
+    fill.style.width = (p * 100) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+
+/* Detail open/close */
+const detailContainer = document.getElementById('detailContainer');
+const progressFill = document.getElementById('progressFill');
+const stickyLabel = document.getElementById('stickyLabel');
+
+function openDetail(id) {
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('panel-' + id);
+  if (!panel) return;
+  panel.classList.add('active');
+  stickyLabel.textContent = panel.getAttribute('data-label') || '';
+  document.getElementById('detailLayer').classList.add('active');
+  detailContainer.scrollTop = 0;
+  updatePanelProgress();
+}
+function closeDetail() {
+  document.getElementById('detailLayer').classList.remove('active');
+}
+detailContainer.addEventListener('scroll', updatePanelProgress);
+function updatePanelProgress() {
+  const max = detailContainer.scrollHeight - detailContainer.clientHeight;
+  const p = max > 0 ? (detailContainer.scrollTop / max) * 100 : 0;
+  progressFill.style.width = p + '%';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+function copyCode(btn) {
+  const pre = btn.closest('.d-code').querySelector('pre');
+  navigator.clipboard.writeText(pre.textContent).then(() => {
+    btn.textContent = 'copied';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1800);
+  });
+}
+
+/* ═══ PANEL 01 DEMO SLIDERS illustrative only, no backend call ═══ */
+document.querySelectorAll('#p01Demo .demo-range').forEach(input => {
+  const unit = input.dataset.unit || '';
+  const decimals = parseInt(input.dataset.decimals || '0', 10);
+  const out = input.parentElement.querySelector('.demo-value');
+  input.addEventListener('input', () => {
+    const v = parseFloat(input.value);
+    if (out) out.textContent = v.toFixed(decimals) + unit;
+  });
+});
+
+</script>
+
+</body>
+</html>
