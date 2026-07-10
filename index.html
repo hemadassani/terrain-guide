@@ -1893,7 +1893,7 @@ flush()</pre>
             <span class="mistake-tag">Mistake</span>
           </div>
           <p class="mistake-summary"><strong>Mistake: do not log transitions that cross an episode reset.</strong></p>
-          <p class="mistake-detail">When an episode (an action) ends and the environment resets, the last state of the old episode and the first state of the new one are unrelated. If you log that pair as a transition, you are teaching the model that the robot can teleport. Filter on the <code>done</code> flag, as above. This kind of error is easy to miss at collection time and only shows up later as open-loop rollouts (6.4) that diverge at unpredictable points.</p>
+          <p class="mistake-detail">So when an episode ends the sim resets and the robot respawns somewhere completely new, and if you log that respawn as a regular step you have officially taught your model that robots can teleport, which is very funny and completely ruins everything. The fix is literally one line, filter on the <code>done</code> flag like the script above already does. What makes this one evil is that nothing looks wrong while you're collecting, your data seems fine, your loss goes down, everyone's happy, and then weeks later your open-loop rollouts (6.4) start diverging at random points and you have no idea it's because your model lowkey believes in teleportation.</p>
         </div>
 
         <p class="d-p"><strong>Document the state layout the moment you fix it (<code>DATA_SCHEMA.md</code>).</strong> Six months later, "what is index 37 of the state vector" is unanswerable without it. The structure we used:</p>
@@ -2102,7 +2102,7 @@ ssh -L 8000:localhost:8000 youruser@YOUR_VM_IP</pre>
           </div>
           <div class="mistake-bf">
             <div class="mistake-bf-label">Fix</div>
-            <div class="mistake-bf-body">A reverse proxy rewrite in <code>vercel.json</code>. Requests to <code>/api/*</code> get proxied server-side by Vercel to the HTTP backend. The browser only ever makes a same-origin HTTPS request; the insecure hop happens on Vercel's infra, where the mixed-content rule doesn't apply.</div>
+            <div class="mistake-bf-body">One rewrite rule in <code>vercel.json</code> fixes it. Requests to <code>/api/*</code> get proxied server-side, meaning Vercel fetches from our HTTP backend itself and hands the browser the result. From the browser's point of view everything was HTTPS the whole time, the insecure hop happened on Vercel's infrastructure where nobody's checking.</div>
           </div>
         </div>
 
@@ -2114,7 +2114,7 @@ ssh -L 8000:localhost:8000 youruser@YOUR_VM_IP</pre>
 ] }</pre>
         </div>
 
-        <blockquote class="blockquote">Ship a client-side fallback rollout too: a function that synthesizes plausible joint trajectories in-browser. If the backend errors or the VM is stopped mid-demo, the request handler catches the failure and the robot still animates instead of freezing in front of a judge.</blockquote>
+        <blockquote class="blockquote">One more thing, write a fallback rollout that runs entirely in the browser with plausible fake motion. If the backend dies or the VM got stopped mid-demo, the request handler catches the failure and quietly switches over, so the robot keeps moving instead of freezing in front of a judge. Is it slightly deceptive? The robot is walking, so I don't want to hear it :)</blockquote>
 
         <div class="mistake mistake-bf-wrap">
           <div class="mistake-head">
@@ -2144,11 +2144,11 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
           <h1 class="p01-title">8. The JEPA Build (After the Hackathon)</h1>
         </div>
 
-        <p class="d-p">After the event, a teammate (Amogh) built the JEPA-based approach with enough time to do the integration properly. It produced a working policy on its task.</p>
+        <p class="d-p">After the event, Amogh (unemployed behavior, honestly) rebuilt the whole thing JEPA-based with proper integration time, and it produced a working policy on its task.</p>
 
         <div class="info-note">
           <div class="info-note-head"><span class="info-note-tag">Note</span></div>
-          <div class="info-note-body">This is a different robot and a different task than the CNN world model in the rest of this guide, so it is not a head-to-head comparison. It is the same architecture-selection principle from Section 2, applied when integration time is available instead of scarce.</div>
+          <div class="info-note-body">To be clear, different robot, different task, so this isn't a rematch between the two models. It's the Section 2 principle running again with the one variable flipped: this time there was enough integration time.</div>
         </div>
 
         <p class="d-p"><strong>What the build is:</strong></p>
