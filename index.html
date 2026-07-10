@@ -1570,24 +1570,24 @@ body.ready .handline path {
             <tr>
               <td><strong>Convolutional network (CNN)</strong></td>
               <td>Shipped. Our reported results use this model.</td>
-              <td>A CNN encodes a locality assumption: values close together in time, and joints close together in the kinematic layout, are treated as correlated. Robot state sequences satisfy that assumption, so the network reaches usable accuracy on a small number of transitions.</td>
+              <td>A CNN has a built-in bias: it assumes things near each other are related. For a robot that's exactly true, what a joint does now depends on what it did a moment ago, and neighboring joints move together. Because the architecture already assumes this, it reaches usable accuracy on a small number of transitions.</td>
             </tr>
             <tr>
               <td><strong>Transformer</strong></td>
               <td>Not pursued past initial analysis.</td>
-              <td>A transformer imposes no locality structure; it models relationships between all input elements and must learn which ones matter from data. That flexibility raises its sample requirement by orders of magnitude. Our dataset came from a single trained policy, which is far below that threshold.</td>
+              <td>Transformers make no locality assumption at all. Every element gets compared to every other element, and the model has to figure out which connections matter purely from data. That's why they need orders of magnitude more samples. We had data from one trained policy, which is not even close.</td>
             </tr>
             <tr>
               <td><strong>JEPA-based (frozen pretrained encoder)</strong></td>
               <td>Not completed within the hackathon.</td>
-              <td>The training itself is cheap because the encoder is frozen. The cost is in the interface: the reference implementation assumes a specific action and state representation, and adapting it to the G1's joint configuration and our logged data format requires rewriting the embodiment definition, the dataset adapter, and the action mapping. That work is measured in days.</td>
+              <td>The training itself is cheap because the encoder is frozen, the real cost is in the interface. The reference implementation assumes a specific action and state representation, and adapting it to the G1's joint configuration and our logged data format means rewriting the embodiment definition, the dataset adapter, and the action mapping, which is work measured in days.</td>
             </tr>
           </tbody>
         </table>
 
         <p class="d-p"><strong>The decision criterion, stated directly:</strong></p>
 
-        <p class="d-p">An architecture's usefulness on a project is bounded by the smaller of two limits: the data you can collect, and the integration time you can afford. Pick the architecture whose requirements fit inside both.</p>
+        <p class="d-p">It doesn't matter how good the architecture is, it matters whether it fits your two budgets: the data you can collect and the integration time you have. If it blows either one, it's the wrong choice, even if it's the cooler model.</p>
 
         <div class="d-code">
           <div class="d-code-head"><span class="d-code-lang">rule architecture by budget</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
@@ -1613,7 +1613,7 @@ days of integration time, need generalization    -&gt;  frozen pretrained encode
           <h1 class="p01-title">3. Cloud Setup (Nebius)</h1>
         </div>
 
-        <blockquote class="blockquote"><strong>Do this section's last step first.</strong> The single biggest time sink of our hackathon was running everything by hand before we added an agent in the terminal (3.5). If you set that up before you start, it can handle most of 3.2 through 3.4 for you.</blockquote>
+        <blockquote class="blockquote"><strong>Do this section's last step first.</strong> Not gonna lie, the dumbest mistake from the get go was doing everything manually instead of just putting an agent in the terminal (3.5). If you set it up first, it handles most of 3.2 through 3.4 for you.</blockquote>
 
         <h2 class="sub-title"><span class="sub-num">3.1</span>Account and billing, exact sequence</h2>
         <table class="s-table">
@@ -1692,7 +1692,7 @@ nvidia-smi   <span class="cm"># first command every time: confirm the GPU you ar
             <tr><td><code>sudo shutdown -h now</code> from inside the VM stops the instance</td><td>same effect as the console Stop button</td></tr>
           </tbody>
         </table>
-        <p class="d-p">The reliable habit is to stop the VM manually whenever you step away. The script below auto-stops it after 30 minutes of GPU idleness. Treat it as a template, not tested code: <code>sudo</code> inside <code>cron</code> needs passwordless sudo configured for the shutdown command, and cron runs with a minimal environment, so verify it once on your VM before relying on it.</p>
+        <p class="d-p">Honestly the best habit is stopping the VM yourself whenever you step away, but the script below is the safety net, it auto-stops after 30 minutes of GPU idleness. <code>sudo</code> inside <code>cron</code> needs passwordless sudo configured for the shutdown command, and cron runs with a minimal environment, so run it once on your VM to check before you trust it with your credits.</p>
         <div class="d-code">
           <div class="d-code-head"><span class="d-code-lang">bash idle_guard.sh</span><button class="d-copy" onclick="copyCode(this)">copy</button></div>
 <pre><span class="cm"># idle_guard.sh  (cron: */5 * * * * /home/you/idle_guard.sh)</span>
@@ -1779,7 +1779,7 @@ PY
 echo <span class="cs">"SETUP COMPLETE"</span></pre>
         </div>
 
-        <p class="d-p"><strong>Dependency errors the script already handles.</strong> Each of these stopped us once; the fix is baked into the block above.</p>
+        <p class="d-p">Each of these errors got us once. The script above already has the fix for all of them, this table is just so you know what you're being saved from.</p>
 
         <table class="s-table">
           <thead><tr><th>Error</th><th>Cause</th><th>Fix in the script</th></tr></thead>
