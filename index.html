@@ -1376,7 +1376,7 @@ body.ready .handline path {
 <!-- ═══ SCREEN 3: INDEX ═══ -->
 <section class="screen index-screen">
   <div class="index-header">
-    <span class="title">Index 10 sections</span>
+    <span class="title">Index: 10 sections</span>
     <span class="l">click a row →</span>
   </div>
   <div class="index-list" id="indexList">
@@ -2169,7 +2169,7 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
 
         <p class="d-p"><strong>Why the training was cheap but the integration was not:</strong></p>
 
-        <p class="d-p">Because the encoder is frozen, the compute cost of training is low. The cost was in adapting the reference implementation to a robot it did not support. Every released VLA-JEPA config assumes an 8-dimensional end-effector-pose representation for both action and state. The SO-101 is 6-DOF joint space, a different action representation the codebase had no path for. Four pieces had to be built from scratch:</p>
+        <p class="d-p">Freezing the encoder doesn't make training free, the DiT-B action head is still ~2.77B trainable parameters learning from scratch, which is a real job for a GPU. What the frozen encoder buys you is that Meta already paid the pretraining bill, you're only training the head, and the task data you need stays small. The actual wall here was never compute though, it was adapting the reference implementation to a robot it did not support. Every released VLA-JEPA config assumes end-effector-pose space for state and action, a 6-dim pose plus gripper. The SO-101 also happens to be six numbers, but they're six joint angles, a completely different representation the codebase had no path for. Same count, different language. Four pieces had to be built from scratch:</p>
 
         <table class="s-table">
           <thead><tr><th>What was missing</th><th>What was built</th></tr></thead>
@@ -2183,7 +2183,7 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
 
         <blockquote class="quote-attributed">
           <span class="quote-attr">Note from Amogh:</span>
-          <span class="quote-body">The compute wasn't the hard part. Every released VLA-JEPA config assumes an 8-dim end-effector-pose action and state. SO-101 is 6-DOF joint space, a fundamentally different action representation the codebase didn't support. I had to build the embodiment mapping, the data configuration, the dataset format conversions, and the training pipeline to bridge the representations, all from scratch.</span>
+          <span class="quote-body">The compute wasn't the hard part. Every released VLA-JEPA config assumes a 6-dim end-effector-pose representation for action and state. SO-101 is 6-DOF joint space, a fundamentally different action representation the codebase didn't support. I had to build the embodiment mapping, the data configuration, the dataset format conversions, and the training pipeline to bridge the representations, all from scratch.</span>
         </blockquote>
 
         <p class="d-p"><strong>The general point:</strong></p>
@@ -2207,22 +2207,22 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
             <tr>
               <td class="ml-num">1</td>
               <td><strong>No terminal agent</strong></td>
-              <td>Drove SSH and pip by hand from PowerShell for half the event. <strong>Fix:</strong> add an agent on the VM in minute one (3.5) and hand it the installs, tmux sessions, monitoring, and VM stop.</td>
+              <td>Drove SSH and pip by hand from PowerShell for half the event, because apparently our time meant nothing to us. <strong>Fix:</strong> add an agent on the VM in minute one (3.5) and hand it the installs, tmux sessions, monitoring, and VM stop.</td>
             </tr>
             <tr>
               <td class="ml-num">2</td>
               <td><strong>Provisioned an H100 before checking Isaac Sim needs RT cores</strong></td>
-              <td>The most expensive GPU could not run the simulator. <strong>Fix:</strong> check the compatibility table before renting anything (3.2).</td>
+              <td>Free credits do not mean you rent the most expensive thing on the menu. The H100 could not even run the simulator. <strong>Fix:</strong> check the compatibility table before renting anything (3.2).</td>
             </tr>
             <tr>
               <td class="ml-num">3</td>
               <td><strong>Attempted JEPA under the hackathon deadline</strong></td>
-              <td>The integration work is measured in days, not hours. <strong>Fix:</strong> keep integration-heavy architectures outside the hackathon window (Sections 2, 8).</td>
+              <td>Tried to fit days of integration work into a 24 hour event through sheer optimism. <strong>Fix:</strong> keep integration-heavy architectures outside the hackathon window (Sections 2, 8).</td>
             </tr>
             <tr>
               <td class="ml-num">4</td>
               <td><strong>Switched from venv to conda mid-event and lost every package</strong></td>
-              <td>Environments do not share. <strong>Fix:</strong> pick one manager and run one setup script (Section 4).</td>
+              <td>environments do not share. <strong>Fix:</strong> pick one manager and run one setup script (Section 4).</td>
             </tr>
             <tr>
               <td class="ml-num">5</td>
@@ -2232,7 +2232,7 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
             <tr>
               <td class="ml-num">6</td>
               <td><strong>First training run without tmux</strong></td>
-              <td>Died at iteration 7 on an SSH reset. <strong>Fix:</strong> launch long runs inside tmux (5.1).</td>
+              <td>Died at iteration 7 of 8000 on an SSH reset. The run was so young, it had a life ahead of itself, we'll miss you soldier. <strong>Fix:</strong> launch long runs inside tmux (5.1).</td>
             </tr>
             <tr>
               <td class="ml-num">7</td>
@@ -2242,12 +2242,12 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
             <tr>
               <td class="ml-num">8</td>
               <td><strong>Left the VM running during frontend work</strong></td>
-              <td>Bled credits on an idle GPU. <strong>Fix:</strong> stop the VM; the disk persists; automate it with <code>idle_guard.sh</code> (3.4).</td>
+              <td>Left the GPU running while we did frontend work. My dad is not Ambani, we will not be doing that again. <strong>Fix:</strong> stop the VM, the disk persists, automate it with <code>idle_guard.sh</code> (3.4).</td>
             </tr>
             <tr>
               <td class="ml-num">9</td>
               <td><strong>Reset-crossing transitions in the world-model data</strong></td>
-              <td>Taught the model that the robot teleports. <strong>Fix:</strong> filter on the <code>done</code> flag (6.1); the bug surfaces in open-loop eval (6.4).</td>
+              <td>taught the model that the robot teleports. <strong>Fix:</strong> filter on the <code>done</code> flag (6.1); the bug surfaces in open-loop eval (6.4).</td>
             </tr>
           </tbody>
         </table>
@@ -2266,7 +2266,7 @@ cp -r /tmp/u/resources/robots/g1_description/meshes public/robot/meshes</pre>
             <tr><td>Compute</td><td>1× L40S; ~10 h RL + ~2 h WM</td><td>~$30 of credit <span class="mby">measured by us</span></td></tr>
           </tbody>
         </table>
-        <div class="note"><strong>Reporting convention:</strong> number, before/after, provenance. No adjectives.</div>
+        <div class="note">Every result is a number, its before/after, and its source.</div>
       </div>
 
       <!-- ═══ REFERENCES ═══ -->
